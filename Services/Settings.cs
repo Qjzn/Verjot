@@ -17,7 +17,6 @@ public sealed class Reminder
 {
     public string Title { get; set; } = "";
     public DateTime When { get; set; }
-    public bool Notified { get; set; }
 }
 
 public sealed class CustomTheme
@@ -116,12 +115,6 @@ public sealed class Settings
     public string SeenVersion { get; set; } = "";
     /// <summary>Themes the user made: id, name, colours, aura, scene.</summary>
     public List<CustomTheme> CustomThemes { get; set; } = [];
-    /// <summary>The chat page in its large size (sign-in pages and captchas fit).</summary>
-    public bool ChatLarge { get; set; }
-    /// <summary>A Discord call as a little island to the right of the main one (instead of inside the pill).</summary>
-    public bool DiscordSidePill { get; set; } = true;
-    /// <summary>Off: a Discord call shows nowhere on the island (neither beside it nor inside the pill).</summary>
-    public bool ShowDiscordCall { get; set; } = true;
     /// <summary>The smart island: opens on what matters now, learns your habits, keeps quiet while you type.</summary>
     public bool SmartIsland { get; set; } = true;
     /// <summary>How often each tab was used, per hour of the day (24 counts per tab). Stays on this PC.</summary>
@@ -141,16 +134,8 @@ public sealed class Settings
     public List<string> HideInApps { get; set; } = [];
     /// <summary>Shortcut that opens / folds the island: "Ctrl+Alt+O", "Ctrl+Alt+A", "Alt+Q", "Ctrl+Shift+Space" or "" (off).</summary>
     public string OpenHotkey { get; set; } = "Ctrl+Alt+O";
-    /// <summary>Shortcut of the command bar: "Alt+Space" (with Ctrl+Alt+Space), "Ctrl+Alt+Space", "Ctrl+Shift+Space" or "" (off).</summary>
-    public string CommandHotkey { get; set; } = "Alt+Space";
-    /// <summary>After a screenshot: false = open the editor, true = save it and copy it, only a short notice.</summary>
-    public bool ScreenshotQuick { get; set; }
-    /// <summary>Show the saved picture in File Explorer.</summary>
-    public bool ScreenshotReveal { get; set; }
 
 
-    /// <summary>Tracks liked with the heart on the music page ("Artist — Title"), newest first.</summary>
-    public List<string> LikedTracks { get; set; } = [];
     /// <summary>Where each liked track was playing (a service's name, see MusicSources): a click opens it there.</summary>
     public Dictionary<string, string> LikedFrom { get; set; } = [];
     /// <summary>Light graphics for weak PCs: no frosted glass, glow, colour split or bulge. Null = decide by the hardware.</summary>
@@ -174,49 +159,24 @@ public sealed class Settings
     public int Version { get; set; }
 
     // live activities & extras
-    public bool GameStats { get; set; }
     /// <summary>The FPS pill only for the programs in <see cref="GameStatsApps"/>, not for every full-screen one.</summary>
     public bool GameStatsOnlyListed { get; set; }
     /// <summary>Programs (exe names without .exe) that get the FPS pill when <see cref="GameStatsOnlyListed"/> is on.</summary>
     public List<string> GameStatsApps { get; set; } = [];
     public bool Karaoke { get; set; } = true;
+    /// <summary>The clipboard history is kept on disk, so it is there again after a restart.</summary>
+    public bool ClipHistory { get; set; } = true;
+    public string BookmarkHotkey { get; set; } = "Ctrl+Alt+K";
+    public string HideHotkey { get; set; } = "Ctrl+Alt+I";
+    public string ThemeHotkey { get; set; } = "Ctrl+Alt+T";
+    public string MeetingHotkey { get; set; } = "Ctrl+Alt+L";
+    public string NoteHotkey { get; set; } = "Ctrl+Alt+J";
+    public string RestMode { get; set; } = "idle";
+    public string SettingsSection { get; set; } = "行为";
+    public bool HideHintShown { get; set; } = false;
     public bool MirrorNotifications { get; set; } = true;
-    public bool MirrorAllApps { get; set; }
-    public string CalendarIcs { get; set; } = "";
-    /// <summary>Files parked on the shelf (paths only, the files stay where they are).</summary>
-    public List<string> Shelf { get; set; } = [];
-    public List<Reminder> Reminders { get; set; } = [];
-    public bool PomodoroFocus { get; set; } = true;
-    /// <summary>Pomodoro phases, minutes, and the sessions finished today.</summary>
-    public int PomodoroWorkMin { get; set; } = 25;
-    public int PomodoroBreakMin { get; set; } = 5;
-    public int PomodoroLongMin { get; set; } = 15;
-    public DateTime PomodoroCountedOn { get; set; }
-    public int PomodoroDone { get; set; }
-    /// <summary>The clock widget: face "classic", "minimal" or "digital"; the open tab of the large one.</summary>
-    public string ClockFace { get; set; } = "classic";
-    public string ClockTab { get; set; } = "clock";
-    /// <summary>The seconds hand sweeps smoothly (about 1% CPU per face) or jumps once a second (almost free).</summary>
-    public bool ClockSweep { get; set; } = true;
-    /// <summary>Widgets "on top of everything" instead of on the desktop (default: on the desktop).</summary>
-    public bool WidgetsOnTop { get; set; }
-    /// <summary>The tray's "pause": widgets stop animating and polling until resumed.</summary>
-    public bool WidgetsPaused { get; set; }
-    /// <summary>The weather widget's slow background (mist, drops, snow, a warm glare).</summary>
-    public bool WeatherAtmosphere { get; set; } = true;
-    /// <summary>The note on the note widget (by when it was made; null = the newest).</summary>
-    public DateTime? StickyNote { get; set; }
-    /// <summary>The photo widget: "folder", "single" or "thisday"; its folder ("" = Pictures) or file; slideshow settings.</summary>
-    public string PhotoMode { get; set; } = "folder";
-    public string PhotoFolder { get; set; } = "";
-    public string PhotoFile { get; set; } = "";
-    public int PhotoIntervalMin { get; set; } = 5;
-    public bool PhotoShuffle { get; set; } = true;
-    public bool PhotoSubfolders { get; set; } = true;
-    public bool PhotoKenBurns { get; set; } = true;
     /// <summary>Focus points picked by hand: file → (x, y), 0..1 of the picture.</summary>
     public Dictionary<string, double[]> PhotoFocus { get; set; } = [];
-    public string RestoreToasts { get; set; } = ""; // "1"/"0" while our "Не беспокоить" is on
 
     // behaviour
     public bool HideInFullscreen { get; set; } = true;
@@ -226,6 +186,10 @@ public sealed class Settings
     public string HermesKey { get; set; } = "";
     public string HermesModel { get; set; } = "hermes-agent";
     public string VerjotFolder { get; set; } = "";
+    /// <summary>Where the quick notes go; "" = "速记" inside <see cref="VerjotFolder"/>.</summary>
+    public string NotesFolder { get; set; } = "";
+    /// <summary>Where a meeting's folder (its MP3 and notes) goes; "" = inside <see cref="VerjotFolder"/>.</summary>
+    public string MeetingsFolder { get; set; } = "";
     /// <summary>Attached to the top edge of the screen like a notch (true) or floating pill (false).</summary>
     public bool Docked { get; set; }
     public bool ExpandOnHover { get; set; } = true;
@@ -237,9 +201,6 @@ public sealed class Settings
     public Dictionary<string, double[]> AppPlaces { get; set; } = [];
 
     // Home tab, "build it yourself"
-    public bool HomeActions { get; set; } = true;
-    public bool HomeMusic { get; set; } = true;
-    public bool HomeWeather { get; set; } = true;
     public List<string> Actions { get; set; } =
         ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command"];
 
@@ -251,27 +212,9 @@ public sealed class Settings
     public string TranslateTarget => string.IsNullOrWhiteSpace(TranslateTo) ? Loc.Lang : TranslateTo;
     /// <summary>Interface language: "" = like Windows, or en / ru / uk / es / de / pt / zh.</summary>
     public string Language { get; set; } = "";
-    /// <summary>Look for a newer release on GitHub now and then.</summary>
-    public bool AutoUpdateCheck { get; set; } = true;
-    /// <summary>Apps pinned to the row at the bottom of Home.</summary>
-    public List<string> DockApps { get; set; } = [];
-    public bool HomeApps { get; set; } = true;
-    /// <summary>Clean desktop: hide the desktop icons (undone on exit). The taskbar is left alone.</summary>
-    public bool CleanDesktop { get; set; }
-    public bool TaskbarWasAutoHide { get; set; }
-    public bool IconsWereVisible { get; set; } = true;
-    public bool RecordSystemAudio { get; set; } = true;
-    public bool RecordMicrophone { get; set; } = true;
 
-    /// <summary>The source used last in the Music tab (see MusicPlayers).</summary>
-    public string MusicSource { get; set; } = "";
-    public string MusicFolder { get; set; } = "";
 
     // chat
-    public string ChatProvider { get; set; } = "gemini";
-    /// <summary>When a real event last came from Claude Code's / Codex's hook (null = never since the hooks were set up).</summary>
-    public DateTime? ClaudeLastEvent { get; set; }
-    public DateTime? CodexLastEvent { get; set; }
     private string _geminiKey = "", _geminiKeySealed = "";
 
     /// <summary>The Gemini key itself: kept in memory only, never written as text (see <see cref="GeminiVoiceApiKeySealed"/>).</summary>
@@ -315,53 +258,22 @@ public sealed class Settings
             return "";
         }
     }
-    /// <summary>Desktop widgets that are on, and where each one sits (left, top in DIPs).</summary>
-    public List<string> DesktopWidgets { get; set; } = [];
     public Dictionary<string, double[]> WidgetPlaces { get; set; } = [];
-    /// <summary>The look of all widgets, and the widgets that have a look of their own.</summary>
-    public string WidgetTheme { get; set; } = "liquid";
     public Dictionary<string, string> WidgetThemeOf { get; set; } = [];
-    public bool WidgetLiveGlass { get; set; } = true;
-    public bool WidgetsHidden { get; set; }
-    public List<WidgetTodo> WidgetTodos { get; set; } = [];
-    public string WaterDay { get; set; } = "";
-    public int WaterCount { get; set; }
-    public int WaterGoal { get; set; } = 8;
-    public string CountdownTitle { get; set; } = "";
-    public DateTime? CountdownDate { get; set; }
     /// <summary>Per widget: its size (S, M, L), accent (hex), how much glass (0..1); the world clock's cities.</summary>
     public Dictionary<string, string> WidgetSizeOf { get; set; } = [];
     public Dictionary<string, string> WidgetAccentOf { get; set; } = [];
     public Dictionary<string, double> WidgetGlassOf { get; set; } = [];
-    public bool WidgetTipShown { get; set; }
-    /// <summary>The glass of the widgets: how much the rim bends the picture (0..1) and how soft the blur is (px).</summary>
-    public double GlassRefraction { get; set; } = 0.6;
-    public double GlassBlur { get; set; } = 36;
-    /// <summary>The widget grid: "A" (cell 72, gap 16) or "B" (cell 76, gap 12); its version (2 = cells, S 2×2…).</summary>
-    public string WidgetGrid { get; set; } = "A";
-    /// <summary>The music widget's visualiser: "wave", "bars", "ring" or "off".</summary>
-    public string MusicViz { get; set; } = "wave";
-    /// <summary>Lyrics sync shift, ms (−500…+500, step 50): more = the lines come earlier.</summary>
-    public int LyricsOffsetMs { get; set; }
-    /// <summary>Equaliser (through Equalizer APO): 10 bands in dB, ±12.</summary>
-    public double[] EqGains { get; set; } = new double[10];
-    public bool EqBypass { get; set; }
-    /// <summary>The preset the bands came from ("" once a band is moved by hand).</summary>
-    public string EqPreset { get; set; } = "Плоский";
     public Dictionary<string, double[]> EqCustom { get; set; } = [];
-    public int WidgetGridVersion { get; set; }
     /// <summary>Where the widgets are, per set of monitors (key: positions and resolutions of the monitors).</summary>
     public Dictionary<string, Dictionary<string, double[]>> WidgetLayouts { get; set; } = [];
-    public List<string> WorldCities { get; set; } = ["Нью-Йорк", "Лондон", "Токио", "Париж", "Дубай", "Сидней"];
-    public string GeminiVoice { get; set; } = "Kore";
-    public int GeminiVoiceVolume { get; set; } = 100;
 
     /// <summary>The settings file; tests point it elsewhere.</summary>
     internal static string FilePath { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "Verjot", "settings.json");
 
-    private const int CurrentVersion = 3;
+    private const int CurrentVersion = 4;
 
     internal static Settings Load()
     {
@@ -397,6 +309,12 @@ public sealed class Settings
             // v3: glass was unreadable and the waves too much → solid & calm
             s.GlassOpacity = 1;
             s.LiquidWaves = false;
+            // v4: a place kept per program read as "it moved by itself"; off once, and the places go with it
+            if (s.Version < 4)
+            {
+                s.PlacePerApp = false;
+                s.AppPlaces.Clear();
+            }
             s.Version = CurrentVersion;
         }
         return s;

@@ -110,4 +110,23 @@ public class SettingsTests : IDisposable
         File.WriteAllText(Settings.FilePath, """{ "GeminiVoiceApiKeySealed": "bm90IGEgcmVhbCBzZWFsZWQga2V5" }""");
         Assert.Equal("", Settings.Load().GeminiVoiceApiKey);
     }
+
+    [Fact]
+    public void APlaceForEveryProgramIsTurnedOffOnceAndItsPlacesGoWithIt()
+    {
+        // an older file: the island hopped to a spot per program, which read as "it moved by itself"
+        File.WriteAllText(Settings.FilePath, """
+        { "Version": 3, "PlacePerApp": true, "AppPlaces": { "weixin": [934.6, 56], "chrome": [915.3, 0.6] } }
+        """);
+        var s = Settings.Load();
+        Assert.False(s.PlacePerApp);
+        Assert.Empty(s.AppPlaces);
+        // and it stays off once the user turns it back on: the migration runs only for older files
+        s.PlacePerApp = true;
+        s.AppPlaces["chrome"] = [900, 0];
+        s.Save();
+        var again = Settings.Load();
+        Assert.True(again.PlacePerApp);
+        Assert.Single(again.AppPlaces);
+    }
 }
