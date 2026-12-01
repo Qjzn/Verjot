@@ -1,4 +1,4 @@
-namespace VerjotNotes;
+﻿namespace VerjotNotes;
 
 using System;
 using System.Collections.Generic;
@@ -721,6 +721,15 @@ internal sealed class QuickNoteWindow : Form {
     internal Exception LastLoadError { get; private set; }
     /// <summary>Tests: the file on screen, its text, and whether a logo still sits beside the name.</summary>
     internal string CurrentFile { get { return notePath ?? ""; } }
+    /// <summary>The film: show this text alone — the user's own note must not end up in a promo shot.</summary>
+    internal void FilmSetText(string text)
+    {
+        editor.SelectAll();
+        editor.SelectedText = "";
+        editor.Select(0, 0);
+        editor.SelectedText = text;
+    }
+
     /// <summary>Tests: the editor holds a loaded note and accepts edits.</summary>
     internal bool EditorReady { get { return note != null && !loadRequested && !reloadRequested && !workerBusy && !editor.ReadOnly && !IsComposing; } }
     /// <summary>Tests: reproduce a native paste that bypassed the image queue, then serialize it.</summary>
