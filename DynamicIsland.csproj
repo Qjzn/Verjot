@@ -18,8 +18,8 @@
     <NoWarn Condition="'$(Configuration)' == 'Release'">$(NoWarn);CS0649</NoWarn>
 
     <Version>0.1.0</Version>
-    <Product>Verjot</Product>
-    <AssemblyTitle>Verjot</AssemblyTitle>
+    <Product>岛记 (Verjot)</Product>
+    <AssemblyTitle>岛记</AssemblyTitle>
     <Description>Verjot: notes, meeting recording and the computer's notifications (Windows, WeChat, WeCom) on a Dynamic Island at the top of the screen. Built on Atoll, MIT License.</Description>
     <Copyright>Verjot (c) 2026 Qjzn, MIT License. Contains Atoll, Copyright (c) 2026 mykolaichechelnytskyi, MIT License.</Copyright>
     <SatelliteResourceLanguages>ru;en</SatelliteResourceLanguages>
@@ -42,6 +42,7 @@
     <!-- the unit tests are a project of their own -->
 
     <Compile Remove="tests\**" />
+    <Compile Remove="artifacts\**" />
     <Page Remove="artifacts\**" />
     <None Remove="artifacts\**" />
     <None Remove="tests\**" />

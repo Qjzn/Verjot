@@ -1,4 +1,4 @@
-; Atoll for Windows — installer (Inno Setup 6).
+﻿; Atoll for Windows — installer (Inno Setup 6).
 ;
 ;   dotnet publish DynamicIsland.csproj -c Release -r win-x64 --self-contained true -o publish/DynamicIsland
 ;   iscc /DAppVer=1.2.1 installer\DynamicIsland.iss          -> dist\DynamicIsland-1.2.1-setup.exe
@@ -13,9 +13,9 @@
 
 [Setup]
 AppId={{6D2A9B57-3C41-4E8E-9F0B-5A7C1E2D8B90}
-AppName=Atoll
+AppName=岛记
 AppVersion={#AppVer}
-AppVerName=Atoll {#AppVer}
+AppVerName=岛记 {#AppVer}
 AppPublisher=Fuwni
 AppPublisherURL=https://github.com/Fuwni/dynamic-island-windows
 AppSupportURL=https://github.com/Fuwni/dynamic-island-windows/issues
@@ -29,10 +29,10 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
-OutputBaseFilename=Atoll-{#AppVer}-setup
+OutputBaseFilename=Daoji-{#AppVer}-setup
 SetupIconFile=..\Assets\icon.ico
 UninstallDisplayIcon={app}\DynamicIsland.exe
-UninstallDisplayName=Atoll
+UninstallDisplayName=岛记
 WizardStyle=modern
 WizardImageFile=wizard.bmp
 WizardSmallImageFile=wizard-small.bmp
@@ -49,26 +49,30 @@ Name: "uk"; MessagesFile: "compiler:Languages\Ukrainian.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+Name: "zh"; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
-en.AutoStart=Start Atoll with Windows
+en.AutoStart=Start Verjot with Windows
 ru.AutoStart=Запускать Atoll вместе с Windows
 uk.AutoStart=Запускати Atoll разом із Windows
 es.AutoStart=Iniciar Atoll con Windows
 de.AutoStart=Atoll mit Windows starten
-pt.AutoStart=Iniciar o Atoll com o Windows
+pt.AutoStart=Iniciar o Verjot com o Windows
+zh.AutoStart=开机时启动岛记
 en.DeleteData=Also delete your settings, notes and chat logins?
 ru.DeleteData=Удалить также настройки, заметки и вход в чаты?
 uk.DeleteData=Видалити також налаштування, нотатки та вхід у чати?
 es.DeleteData=¿Eliminar también los ajustes, las notas y las sesiones de chat?
 de.DeleteData=Auch Einstellungen, Notizen und Chat-Anmeldungen löschen?
 pt.DeleteData=Excluir também configurações, notas e logins dos chats?
+zh.DeleteData=同时删除设置、笔记和聊天登录信息吗？
 en.Extras=Extras:
 ru.Extras=Дополнительно:
 uk.Extras=Додатково:
 es.Extras=Extras:
 de.Extras=Extras:
 pt.Extras=Extras:
+zh.Extras=附加选项：
 
 [Tasks]
 Name: "autostart"; Description: "{cm:AutoStart}"; GroupDescription: "{cm:Extras}"
@@ -78,8 +82,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "..\publish\DynamicIsland\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Atoll"; Filename: "{app}\DynamicIsland.exe"
-Name: "{autodesktop}\Atoll"; Filename: "{app}\DynamicIsland.exe"; Tasks: desktopicon
+Name: "{autoprograms}\岛记"; Filename: "{app}\DynamicIsland.exe"
+Name: "{autodesktop}\岛记"; Filename: "{app}\DynamicIsland.exe"; Tasks: desktopicon
 
 [Registry]
 ; same value the app's own "Start with Windows" switch uses, so both stay in sync
@@ -89,10 +93,12 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [InstallDelete]
 ; shortcuts from before the rename
 Type: files; Name: "{autoprograms}\Dynamic Island.lnk"
+Type: files; Name: "{autoprograms}\Atoll.lnk"
 Type: files; Name: "{autodesktop}\Dynamic Island.lnk"
+Type: files; Name: "{autodesktop}\Atoll.lnk"
 
 [Run]
-Filename: "{app}\DynamicIsland.exe"; Description: "{cm:LaunchProgram,Atoll}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\DynamicIsland.exe"; Description: "{cm:LaunchProgram,岛记}"; Flags: nowait postinstall skipifsilent
 ; auto-update (setup.exe /SILENT /RELAUNCH=1): start the new version straight away
 Filename: "{app}\DynamicIsland.exe"; Flags: nowait; Check: ShouldRelaunch
 

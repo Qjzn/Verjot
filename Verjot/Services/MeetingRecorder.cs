@@ -65,8 +65,9 @@ public sealed class MeetingRecorder : IDisposable
         problem = null;
         if (IsRecording) return false;
 
-        string root = VerjotFiles.Root;
+        string root = VerjotFiles.MeetingsFolder;
         string name = "Verjot" + DateTime.Now.ToString("yyyyMMddHHmm");   // Verjot's name: when the meeting began
+        Directory.CreateDirectory(root);
         Folder = Path.Combine(root, name);
         for (int i = 2; Directory.Exists(Folder); i++) Folder = Path.Combine(root, name + "-" + i);   // two in one minute: never over the other
         Directory.CreateDirectory(Path.Combine(Folder, "work"));

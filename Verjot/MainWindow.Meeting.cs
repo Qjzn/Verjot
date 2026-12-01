@@ -20,8 +20,6 @@ public partial class MainWindow
     private Views.LevelWave? _meetPillWave;
     private bool _meetWasOn, _meetingQuietWarned;
 
-    private const int HotMeeting = 20, HotBookmark = 21, HotNote = 22;
-
     private void InitMeeting()
     {
         InitVerjotPages();
@@ -32,25 +30,14 @@ public partial class MainWindow
         MeetRecentTitle.Text = V.T("最近的会议", "Recent meetings");
         _meeting.Changed += () => Dispatcher.BeginInvoke(() => { try { RenderMeeting(); } catch (Exception ex) { Log.Error("meeting: render", ex); } });
 
-        // the sound in the pill, next to the red dot
+        // the sound in the pill, beside the clock
         _meetPillWave = new Views.LevelWave(9, 3.5, 14) { Margin = new Thickness(3, 0, 5, 0), Visibility = Visibility.Collapsed };
         _meetPillWave.SetResourceReference(Views.LevelWave.MicFillProperty, "Danger");
         _meetPillWave.SetResourceReference(Views.LevelWave.SystemFillProperty, "Danger");
-        ((Panel)RecDot.Parent).Children.Add(_meetPillWave);
+        PillLeft.Children.Add(_meetPillWave);
 
-        // Verjot's shortcuts: Ctrl+Alt+L starts and ends a meeting, Ctrl+Alt+K marks a moment, Ctrl+Alt+J is the quick note
-        uint mods = Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT;
-        foreach (var (id, key, name) in new[] { (HotMeeting, 0x4Cu, "L"), (HotBookmark, 0x4Bu, "K"), (HotNote, 0x4Au, "J") })
-            if (!Native.RegisterHotKey(_hwnd, id, mods, key)) Log.Write($"Ctrl+Alt+{name} is taken by another program");
+        // the meeting / bookmark / note shortcuts are registered with all the others (Settings › Shortcuts)
         RenderMeeting();
-    }
-
-    /// <summary>Called from the window's message handler for Verjot's shortcuts.</summary>
-    private void OnVerjotHotkey(int id)
-    {
-        if (id == HotMeeting) _ = ToggleMeeting();
-        else if (id == HotBookmark) MarkMoment();
-        else if (id == HotNote) QuickNote();
     }
 
     private async Task ToggleMeeting()
@@ -69,6 +56,7 @@ public partial class MainWindow
             return;
         }
         _meetingQuietWarned = false;
+        RestartRestWait();   // a meeting is an event: the timed wait starts from here
         ShowToastIfCompact("\uE720", V.T("会议录音已开始", "Recording started"));
         RenderMeeting();
     }
@@ -84,8 +72,8 @@ public partial class MainWindow
                 break;
             case MeetingRecorder.Outcome.Saved:
                 string mp3 = _meeting.OutputFile ?? "";
-                ShowToast("\uE720", V.T("会议已保存", "Meeting saved"), Path.GetFileName(mp3),
-                    () => Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{mp3}\"") { UseShellExecute = true }), ms: 9000, keep: true);
+                ShowToast("\uE720", V.T("会议已保存", "Meeting saved"), V.T("点这里播放", "Click to play") + " · " + Path.GetFileName(mp3),
+                    () => PlayMeeting(mp3), ms: 9000, keep: true);
                 break;
             case MeetingRecorder.Outcome.Failed:
                 string folder = _meeting.Folder;
@@ -105,7 +93,7 @@ public partial class MainWindow
         RenderMeeting();
     }
 
-    /// <summary>Ctrl+Alt+J: the sticky note (the original Verjot editor — rich text and images).</summary>
+    /// <summary>Ctrl+Alt+J: the sticky note window (rich text and images) — what the shortcut is for.</summary>
     private void QuickNote() => OpenStickyNote();
 
     private async void MeetingStart_Click(object sender, RoutedEventArgs e) => await ToggleMeeting();
@@ -117,8 +105,6 @@ public partial class MainWindow
         ShowToastIfCompact(off ? "\uE74F" : "\uE720", off ? V.T("麦克风已关，电脑声音继续", "Microphone off — the computer's sound goes on") : V.T("麦克风已打开", "Microphone on"));
         RenderMeeting();
     }
-
-    private void MeetingMark_Click(object sender, RoutedEventArgs e) => MarkMoment();
 
     // ---------------------------------------------------------------- what is shown
 
@@ -136,11 +122,12 @@ public partial class MainWindow
         MeetStartButton.Style = (Style)FindResource(recording ? "DangerPill" : "AccentPill");
         MeetMicButton.Content = _meeting.MicrophoneOff ? V.T("打开麦克风", "Microphone on") : V.T("关闭麦克风", "Microphone off");
         MeetMicButton.IsEnabled = recording;
-        MeetMarkButton.Content = V.T("标记重点", "Mark a moment") + (_meeting.Bookmarks.Count > 0 ? $" ({_meeting.Bookmarks.Count})" : "");
-        MeetMarkButton.IsEnabled = recording;
         MeetRing.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, recording ? "Danger" : "Accent");
         if (recording) MeetWave.Drive(() => (_meeting.MicLevel, _meeting.SystemLevel));
         else { MeetWave.Cease(); MeetRing.Data = null; }
+        // the tray item says what a click on it does right now
+        if (_trayMeeting != null)
+            _trayMeeting.Text = recording ? V.T("结束录音", "End recording") : saving ? V.T("保存中…", "Saving…") : V.T("会议录音", "Meeting recording");
         if (_mode == Mode.Expanded && TabMeeting.IsChecked == true) Remeasure();
         RenderRecentMeetings();
     }
@@ -162,12 +149,26 @@ public partial class MainWindow
             Grid.SetColumn(detail, 1);
             grid.Children.Add(detail);
             var row = new Border { Style = (Style)FindResource("Tile"), Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 0, 6), Cursor = Cursors.Hand, Child = grid };
-            row.MouseLeftButtonUp += (_, _) => Process.Start(new ProcessStartInfo("explorer.exe", mp3 != null ? $"/select,\"{mp3}\"" : $"\"{folder}\"") { UseShellExecute = true });
+            string folderPath = folder, mp3Path = mp3;
+            row.ToolTip = mp3 != null ? V.T("点击播放", "Click to play") : V.T("点击打开文件夹", "Click to open the folder");
+            row.MouseLeftButtonUp += (_, _) =>
+            {
+                if (mp3Path != null) PlayMeeting(mp3Path);
+                else Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folderPath}\"") { UseShellExecute = true });
+            };
             MeetRecentList.Children.Add(row);
         }
         if (MeetRecentList.Children.Count == 0)
         {
-            var empty = new TextBlock { Text = V.T("还没有会议。按 Ctrl+Alt+L 或点上面的按钮开始录音。", "No meetings yet. Press Ctrl+Alt+L or use the button above."), FontSize = 12, Margin = new Thickness(4, 2, 0, 0) };
+            string keys = Hotkeys.Text(_settings, HotkeyAction.Meeting);
+            var empty = new TextBlock
+            {
+                Text = keys.Length > 0
+                    ? V.F("还没有会议。按 {0} 或点上面的按钮开始录音。", "No meetings yet. Press {0} or use the button above.", keys)
+                    : V.T("还没有会议。点上面的按钮开始录音。", "No meetings yet. Use the button above to start."),
+                FontSize = 12,
+                Margin = new Thickness(4, 2, 0, 0),
+            };
             empty.SetResourceReference(TextBlock.ForegroundProperty, "Fg2");
             MeetRecentList.Children.Add(empty);
         }
@@ -184,6 +185,18 @@ public partial class MainWindow
             Process.Start(new ProcessStartInfo("explorer.exe", arg) { UseShellExecute = true });
         }
         catch (Exception ex) { Log.Error("meeting: more", ex); }
+    }
+
+    /// <summary>Play a saved meeting in the default player; if that fails, show it in Explorer instead.</summary>
+    private void PlayMeeting(string mp3)
+    {
+        try
+        {
+            if (File.Exists(mp3)) { Process.Start(new ProcessStartInfo(mp3) { UseShellExecute = true }); return; }
+        }
+        catch (Exception ex) { Log.Write("meeting: play: " + ex.GetType().Name + ": " + ex.Message); }
+        try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{mp3}\"") { UseShellExecute = true }); }
+        catch (Exception ex) { Log.Error("meeting: select", ex); }
     }
 
     private void UpdateMeetingLive()
