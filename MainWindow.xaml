@@ -1,4 +1,4 @@
-<Window x:Class="DynamicIsland.MainWindow"
+﻿<Window x:Class="DynamicIsland.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:DynamicIsland.Views"
@@ -557,6 +557,20 @@
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6" Text="剪贴板历史存在本机（最多 50 条），关掉即清除。密码管理器标记为“不记录”的内容始终不保存。"/>
                     <Button x:Name="ClipHistoryClear" Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,5"
                             FontSize="11.5" Click="ClipHistoryClear_Click" ToolTip="删除本机上保存的剪贴板历史"/>
+                    <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="数据与备份" Margin="0,0,0,6"/>
+                        <TextBlock x:Name="DataPathsLine" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <StackPanel Orientation="Horizontal">
+                          <Button x:Name="DataOpenBtn" Style="{StaticResource GhostPill}" Padding="12,5" FontSize="11.5"
+                                  Click="DataOpen_Click" Content="打开数据文件夹"/>
+                          <Button x:Name="DataBackupBtn" Style="{StaticResource GhostPill}" Padding="12,5" FontSize="11.5"
+                                  Margin="8,0,0,0" Click="DataBackup_Click" Content="备份数据"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Text="所有数据只保存在本机。备份包含设置与速记（不含会议录音）。"/>
+                      </StackPanel>
+                    </Border>
                     <CheckBox x:Name="SmartSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="智能岛"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6" Text="按当前场景自动切换，打字时不会被误触。"/>
                     <!-- where the notes and the meetings are written: chosen here, not in a file no one opens -->

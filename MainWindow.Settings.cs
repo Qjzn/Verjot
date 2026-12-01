@@ -130,6 +130,9 @@ public partial class MainWindow
         SmartSwitch.IsChecked = _settings.SmartIsland;
         ClipHistorySwitch.IsChecked = _settings.ClipHistory;
         VersionLine.Text = "岛记 v" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
+        DataPathsLine.Text = $"速记 {VerjotFiles.NotesFolder}\n会议 {VerjotFiles.MeetingsFolder}\n设置 {Settings.FilePath}";
+        DataOpenBtn.Content = V.T("打开数据文件夹", "Open data folder");
+        DataBackupBtn.Content = V.T("备份数据", "Back up data");
         DiagOpenLog.Content = V.T("日志", "Log");
         DiagCopy.Content = V.T("复制诊断", "Copy diagnostics");
         ClipHistoryClear.Content = V.T("清空剪贴板历史", "Clear clipboard history");
@@ -324,6 +327,41 @@ public partial class MainWindow
             ShowToast("", V.T("诊断信息已复制", "Diagnostics copied"), null);
         }
         catch (Exception ex) { Log.Error("settings: diagnostics", ex); }
+    }
+
+
+    /// <summary>The data home in Explorer — where the notes, the meetings and the stores live.</summary>
+    private void DataOpen_Click(object sender, RoutedEventArgs e)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{VerjotFiles.Root}\"") { UseShellExecute = true }); }
+        catch (Exception ex) { Log.Error("settings: data folder", ex); }
+    }
+
+    /// <summary>Settings + notes into one zip the user chooses a place for. The meeting MP3s stay out: a
+    /// recording is already a file on disk, and one can outweigh a hundred notes.</summary>
+    private void DataBackup_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = V.T("备份数据", "Back up data"),
+                Filter = "ZIP|*.zip",
+                FileName = $"岛记备份-{DateTime.Today:yyyyMMdd}.zip",
+            };
+            if (dlg.ShowDialog(this) != true) return;
+            using var zip = System.IO.Compression.ZipFile.Open(dlg.FileName, System.IO.Compression.ZipArchiveMode.Create);
+            void AddFile(string path, string entry)
+            {
+                if (File.Exists(path)) System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(zip, path, entry, System.IO.Compression.CompressionLevel.Optimal);
+            }
+            AddFile(Settings.FilePath, "settings.json");
+            foreach (var file in Directory.EnumerateFiles(VerjotFiles.NotesFolder, "*.md", SearchOption.AllDirectories))
+                AddFile(file, "速记/" + Path.GetFileName(file));
+            AddFile(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Verjot", "log.txt"), "log.txt");
+            ShowToast("", V.T("备份已保存", "Backup saved"), dlg.FileName, ms: 6000);
+        }
+        catch (Exception ex) { ShowToast("\uE7BA", V.T("备份失败", "Backup failed"), ex.Message, ms: 8000, keep: true); Log.Error("settings: backup", ex); }
     }
 
     private void RefreshNotifyHint()
