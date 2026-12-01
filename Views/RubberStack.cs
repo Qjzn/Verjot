@@ -33,6 +33,7 @@ public sealed class RubberStack : StackPanel
     private ToggleButton? _chosen;
     private Rect _target;
     private bool _placed, _ticking, _pressed, _dragging;
+    private bool _pressOnTab;   // the press landed on a button, not on the strip's own background
     private double _pressAt, _lastAt, _dir;
     private TimeSpan _lastFrame;
     private readonly SolidColorBrush _fill = new();
@@ -173,6 +174,18 @@ public sealed class RubberStack : StackPanel
         base.OnPreviewMouseLeftButtonDown(e);
         _pressed = true; _dragging = false;
         _pressAt = _lastAt = Along(e); _dir = 0;
+        _pressOnTab = ButtonAt(e.OriginalSource as DependencyObject) != null;
+    }
+
+    /// <summary>The button the press started on, if it did (walking up from the icon or the label).</summary>
+    private ToggleButton? ButtonAt(DependencyObject? d)
+    {
+        while (d != null && d != this)
+        {
+            if (d is ToggleButton t) return t;
+            d = VisualTreeHelper.GetParent(d);
+        }
+        return null;
     }
 
     protected override void OnPreviewMouseMove(MouseEventArgs e)
@@ -198,9 +211,15 @@ public sealed class RubberStack : StackPanel
     {
         base.OnPreviewMouseLeftButtonUp(e);
         _pressed = false;
-        if (!_dragging) return;
+        if (_dragging) { e.Handled = true; ReleaseMouseCapture(); return; }
+        if (_pressOnTab) return;   // the button under the press takes the click itself
+        // the press landed between two tabs (the strip moves while a page changes): the nearest one was meant
+        var stops = Stops();
+        if (stops.Count == 0) return;
+        double at = Along(e);
+        var pick = stops.OrderBy(s => Math.Abs(s.Center - at)).First().Button;
+        if (pick.IsChecked != true) pick.IsChecked = true;
         e.Handled = true;
-        ReleaseMouseCapture();
     }
 
     protected override void OnLostMouseCapture(MouseEventArgs e)

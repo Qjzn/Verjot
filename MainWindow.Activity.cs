@@ -56,8 +56,8 @@ public partial class MainWindow
             name = p.ProcessName;
         }
         catch { return; }
-        bool messenger = MessengerProcesses.Any(m => name.Contains(m, StringComparison.OrdinalIgnoreCase));
-        if (!messenger && !_settings.MirrorAllApps) return;
+        // only messengers: their blink means "a new message". Other programs' blinks are not notices.
+        if (!MessengerProcesses.Any(m => name.Contains(m, StringComparison.OrdinalIgnoreCase))) return;
         NewMessageNotice(name, window);
     }
 

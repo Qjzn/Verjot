@@ -25,6 +25,11 @@ public partial class MainWindow
     private long _alertIds;
     private readonly Dictionary<string, DateTime> _blinkAt = [];
 
+    // the notice the toast is showing right now, and the window that has been in front since when
+    private Notice? _toastNotice;
+    private IntPtr _frontWindow;
+    private DateTime _frontSince;
+
     // notices waiting for the folded pill
     private readonly Queue<Notice> _alertQueue = new();
     private DateTime _alertShownAt;
@@ -81,6 +86,7 @@ public partial class MainWindow
 
     private async Task PollAlertsAsync()
     {
+        if (!_settings.MirrorNotifications || _alertsBusy) return;   // reading is off: nothing to do every second
         _alertsBusy = true;
         try
         {
@@ -88,6 +94,7 @@ public partial class MainWindow
             foreach (var toast in fresh)
             {
                 var sender = await Task.Run(() => SenderResolver.Resolve(toast.App, toast.Aumid, toast.Id, toast.Logo));
+                if (IsOwnNotice(sender)) continue;   // the island does not report its own notices back to itself
                 var lines = toast.Lines.Where(l => l.Trim().Length > 0).ToList();
                 var notice = new Notice { Id = Interlocked.Increment(ref _alertIds), Sender = sender, At = toast.At.LocalDateTime };
                 // a toast usually starts with the program's own name: the text of the message is what follows
@@ -102,6 +109,19 @@ public partial class MainWindow
     }
 
     private static bool Same(string a, string b) => a.Trim().Equals(b.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A notice of this program itself (its exe, its name, an id that carries its path): the island already said
+    /// it — reading it back from Windows would only repeat it and keep the pill from resting.
+    /// </summary>
+    private static bool IsOwnNotice(Sender s)
+    {
+        string own = Environment.ProcessPath ?? "";
+        if (s.ExePath is { Length: > 0 } exe && exe.Equals(own, StringComparison.OrdinalIgnoreCase)) return true;
+        if (s.Process is { Length: > 0 } proc && proc.Equals("Verjot", StringComparison.OrdinalIgnoreCase)) return true;
+        if (s.Aumid is { Length: > 0 } id && id.Contains("Verjot", StringComparison.OrdinalIgnoreCase)) return true;
+        return s.Name is "岛记" or "Verjot";
+    }
 
     /// <summary>
     /// A taskbar button started to blink. WeChat and WeCom say "new messages" only this way; true when the blink
@@ -168,6 +188,8 @@ public partial class MainWindow
     {
         Log.Write($"alert: {n.Sender.Name} / {(n.HasBody ? n.Title : V.T("有新消息", "New message"))}");
         _unread = _alerts.Unread;
+        if (_resting) ExitRest();   // a notice: the island comes back and stays while it is unread
+        RestartRestWait();          // a timed choice counts its minutes from the newest notice
         if (_mode == Mode.Expanded && TabNotify.IsChecked == true && MatchesFilter(n))
         {
             if (!NotifyList.Shows(n)) NotifyList.Insert(n);   // seen right as it comes: on the page
@@ -193,6 +215,38 @@ public partial class MainWindow
         UpdateMeetingLive();
     }
 
+    /// <summary>
+    /// The user opened the program a notice came from — by hand, not through the island. After its window
+    /// has been in front for a moment (an Alt+Tab on the way somewhere else must not wipe anything), that
+    /// program's notices are done: they leave the list and the unread count, exactly as if the notice in the
+    /// island had been clicked. The toast that is showing one of them folds away at the same time.
+    /// </summary>
+    private void WatchNoticeSources()
+    {
+        if (_alerts.Unread == 0) { _frontWindow = IntPtr.Zero; return; }
+        IntPtr fg = Native.GetForegroundWindow();
+        if (fg == IntPtr.Zero || fg == _hwnd || OwnsWindow(fg)) { _frontWindow = IntPtr.Zero; return; }
+        if (fg != _frontWindow) { _frontWindow = fg; _frontSince = DateTime.Now; return; }
+        if (DateTime.Now - _frontSince < TimeSpan.FromMilliseconds(1200)) return;
+
+        Native.GetWindowThreadProcessId(fg, out uint pid);
+        if (pid == 0) return;
+        string? process = null;
+        try { using var p = Process.GetProcessById((int)pid); process = p.ProcessName; } catch { /* gone already */ }
+
+        var hit = _alerts.RemoveFromProgram(process, Native.ProcessPath(pid));
+        if (hit.Count == 0) return;
+        // the toast was saying one of them: it has been read in the program itself
+        if (_mode == Mode.Toast && _toastNotice is { } shown && hit.Contains(shown))
+        {
+            _toastTimer.Stop();
+            _toastNotice = null;
+            SetMode(Mode.Compact);
+        }
+        if (_mode == Mode.Expanded && TabNotify.IsChecked == true) RenderAlerts();
+        Log.Write($"alert read: {hit[0].Sender.Name} ({hit.Count}) — its window came to the front");
+    }
+
     private void PumpAlerts()
     {
         if (_alertQueue.Count == 0) return;
@@ -216,6 +270,7 @@ public partial class MainWindow
         int ms = 300000;   // five minutes: the notice stays until the user acts on it (hovering holds it open)
         // a click on the preview does what a click on the card does: the program comes up and the notice leaves
         ShowToast(glyph, title, text.Length == 0 ? null : text, () => { BringUp(n); _alerts.Remove(n); }, badge, ms: ms, keep: false);
+        _toastNotice = n;
 
         // who sent it (the tag says which kind, when the name alone doesn't)
         ToastAppRow.Visibility = Visibility.Visible;
@@ -236,6 +291,7 @@ public partial class MainWindow
     /// <summary>Another kind of notice goes into the toast island: nothing of an alert stays on it.</summary>
     private void ToastExtrasReset()
     {
+        _toastNotice = null;
         ToastAppRow.Visibility = Visibility.Collapsed;
         ToastTag.Visibility = Visibility.Collapsed;
         ToastLifeScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
@@ -383,14 +439,29 @@ public partial class MainWindow
 
     private void NotifyClear_Click(object sender, RoutedEventArgs e)
     {
-        _alerts.Clear(_alertFilter);
+        var removed = _alerts.Clear(_alertFilter);
         if (_mode == Mode.Expanded && TabNotify.IsChecked == true) RenderAlerts();
+        if (removed.Count == 0) return;
+        // five seconds to take it back: the notices return to their places by time, unread as before
+        ShowToast("", V.F("已清除 {0} 条通知", "Cleared {0} notifications", removed.Count),
+            V.T("点这里撤销", "Click to undo"), () =>
+            {
+                _alerts.Restore(removed);
+                if (_mode == Mode.Expanded && TabNotify.IsChecked == true) RenderAlerts();
+            }, ms: 5000);
     }
 
     /// <summary>The unread badge in the pill: open the Alerts page.</summary>
     private void UnreadBadge_Click(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
+        // the badge counts everything: a filter left on another kind would open an empty page while the
+        // badge still says there is something to read
+        if (NotifyFilterAll.IsChecked != true)
+        {
+            NotifyFilterAll.IsChecked = true;
+            _alertFilter = null;
+        }
         OpenTab(TabNotify);
     }
 

@@ -57,6 +57,32 @@ public sealed class NotificationHub
     private static bool Same(Notice a, Notice b) =>
         a.Sender.Name == b.Sender.Name && a.Title == b.Title && a.Body == b.Body && a.HasBody == b.HasBody;
 
+    /// <summary>
+    /// A program was opened by hand (the user read the message in the app itself): its unread notices are
+    /// done — they leave the list, and the unread count drops, exactly as if each had been clicked. Read
+    /// cards stay: they are history, not news. Matching is by executable path, or by process name.
+    /// </summary>
+    public List<Notice> RemoveFromProgram(string? process, string? exe)
+    {
+        List<Notice> removed;
+        lock (_items)
+        {
+            removed = _items.Where(n => !n.Read && FromProgram(n.Sender, process, exe)).ToList();
+            foreach (var n in removed) _items.Remove(n);
+        }
+        if (removed.Count > 0) Changed?.Invoke();
+        return removed;
+    }
+
+    /// <summary>Does this notice come from that program? Same executable, or the same process name.</summary>
+    public static bool FromProgram(Sender sender, string? process, string? exe)
+    {
+        if (!string.IsNullOrEmpty(exe) && sender.ExePath is { Length: > 0 } path
+            && path.Equals(exe, StringComparison.OrdinalIgnoreCase)) return true;
+        return !string.IsNullOrEmpty(process) && sender.Process is { Length: > 0 } name
+            && name.Equals(process, StringComparison.OrdinalIgnoreCase);
+    }
+
     public void MarkRead(Notice notice)
     {
         if (notice.Read) return;
@@ -90,10 +116,37 @@ public sealed class NotificationHub
         Changed?.Invoke();
     }
 
-    /// <summary>"Clear": of one source, or everything.</summary>
-    public void Clear(NoticeSource? of)
+    /// <summary>"Clear": of one source, or everything. Returns what was taken out, so an undo can put it back.</summary>
+    public List<Notice> Clear(NoticeSource? of)
     {
-        lock (_items) _items.RemoveAll(n => of == null || n.Sender.Source == of);
-        Changed?.Invoke();
+        List<Notice> removed;
+        lock (_items)
+        {
+            removed = _items.Where(n => of == null || n.Sender.Source == of).ToList();
+            _items.RemoveAll(n => of == null || n.Sender.Source == of);
+        }
+        if (removed.Count > 0) Changed?.Invoke();
+        return removed;
+    }
+
+    /// <summary>
+    /// Undo of a "Clear": the notices go back where they were by time. No <see cref="Added"/> — they are not
+    /// news again, so no toast pops for them; the list and the unread count are simply as before.
+    /// </summary>
+    public void Restore(IEnumerable<Notice> notices)
+    {
+        bool any = false;
+        lock (_items)
+        {
+            foreach (var n in notices)
+            {
+                if (_items.Contains(n)) continue;
+                int at = _items.FindIndex(x => x.At < n.At);   // newest first
+                _items.Insert(at < 0 ? _items.Count : at, n);
+                any = true;
+            }
+            if (_items.Count > MaxItems) _items.RemoveRange(MaxItems, _items.Count - MaxItems);
+        }
+        if (any) Changed?.Invoke();
     }
 }
