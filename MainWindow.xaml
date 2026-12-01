@@ -555,6 +555,8 @@
                     <!-- the island keeps its own clipboard list: Windows' Win+V history has no API to read it -->
                     <CheckBox x:Name="ClipHistorySwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="记住复制过的内容（重启后仍在）"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6" Text="剪贴板历史存在本机（最多 50 条），关掉即清除。密码管理器标记为“不记录”的内容始终不保存。"/>
+                    <Button x:Name="ClipHistoryClear" Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,5"
+                            FontSize="11.5" Click="ClipHistoryClear_Click" ToolTip="删除本机上保存的剪贴板历史"/>
                     <CheckBox x:Name="SmartSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Умный остров"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6" Text="按当前场景自动切换，打字时不会被误触。"/>
                     <!-- where the notes and the meetings are written: chosen here, not in a file no one opens -->
@@ -664,6 +666,8 @@
                   </StackPanel>
                 </StackPanel>
               </ScrollViewer>
+              <TextBlock x:Name="VersionLine" HorizontalAlignment="Left" Margin="6,2,0,0"
+                         Style="{StaticResource Muted}" FontSize="11"/>
             </Grid>
           </Grid>
         </Grid>

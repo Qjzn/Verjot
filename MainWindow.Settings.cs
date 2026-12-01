@@ -178,6 +178,9 @@ public partial class MainWindow
         LockSwitch.IsChecked = _settings.LockPosition;
         SmartSwitch.IsChecked = _settings.SmartIsland;
         ClipHistorySwitch.IsChecked = _settings.ClipHistory;
+        VersionLine.Text = "岛记 v" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
+        ClipHistoryClear.Content = V.T("清空剪贴板历史", "Clear clipboard history");
+        ClipHistoryClear.Visibility = _settings.ClipHistory ? Visibility.Visible : Visibility.Collapsed;
         FillHideAppPicker();
         CapsSwitch.IsChecked = _settings.ShowCapsLock;
         LayoutSwitch.IsChecked = _settings.ShowKeyboardLayout;
@@ -336,6 +339,16 @@ public partial class MainWindow
     }
 
     /// <summary>Why the notification text may not show up: the centre is off, or no access.</summary>
+
+    /// <summary>The clipboard page lost its clear button by request; here is the lasting way to wipe it.</summary>
+    private void ClipHistoryClear_Click(object sender, RoutedEventArgs e)
+    {
+        ClipboardStore.Clear();
+        _clips.Clear();
+        RenderClipboard();
+        ShowToast("", V.T("剪贴板历史已清空", "Clipboard history cleared"), null);
+    }
+
     private void RefreshNotifyHint()
     {
         string? hint = null;
