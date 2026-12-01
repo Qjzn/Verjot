@@ -37,7 +37,13 @@ public partial class MainWindow
     /// Light graphics: on weak PCs every effect is a full redraw of a see-through window on the CPU.
     /// Default: on when the graphics card is not fully accelerated or there are 4 logical cores or fewer.
     /// </summary>
-    private bool Lite => _settings.LiteGraphics ?? (AutoLite || _slowPcSeen || _batterySaver);
+    private bool Lite => _rescueLite || (_settings.LiteGraphics ?? (AutoLite || _slowPcSeen || _batterySaver));
+
+    /// <summary>
+    /// The last start never finished (StartupGuard): light graphics for THIS run only. It used to be written into
+    /// the settings, so one bad exit downgraded the picture for good — now a normal start is back to full effects.
+    /// </summary>
+    private bool _rescueLite;
 
     // the island watches its own animations: if many frames come late, light graphics switch on by themselves
     private bool _slowPcSeen;
@@ -85,7 +91,7 @@ public partial class MainWindow
     private void UpdateReach(Native.POINT cursor)
     {
         double bump = 0, vx = 0, vy = 0;
-        if (_settings.Reactive && !_gameFront && _mode == Mode.Compact && !_dragging && !_hidden && !_editMode && Island.IsVisible)
+        if (_settings.Reactive && !_gameFront && _mode == Mode.Compact && !_dragging && !_hidden && !_editMode && !_resting && Island.IsVisible)
         {
             Point tl;
             try { tl = Island.PointToScreen(new Point(0, 0)); }

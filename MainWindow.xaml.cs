@@ -52,6 +52,8 @@ public partial class MainWindow : Window
     private int _tickCount;
 
     private Forms.NotifyIcon? _tray;
+    private Forms.ToolStripMenuItem? _trayMeeting;   // its caption follows the recording state (start / end)
+    private Forms.ToolStripMenuItem? _trayNote, _trayHide, _trayTheme;   // their shortcut column follows the settings
     [System.Runtime.InteropServices.DllImport("kernel32.dll")]
     private static extern bool SetProcessWorkingSetSize(IntPtr process, IntPtr min, IntPtr max);
 
@@ -71,7 +73,15 @@ public partial class MainWindow : Window
     public MainWindow(string[] args)
     {
         InitializeComponent();
+        LoadClipHistory();
         _shrinkTimer.Tick += (_, _) => ShrinkNow();
+        // a shortcut row that is listening takes the keys before anything else on the island sees them
+        AddHandler(PreviewKeyDownEvent, new System.Windows.Input.KeyEventHandler((_, e) =>
+        {
+            if (_mode != Mode.Expanded) return;
+            var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.SystemKey == System.Windows.Input.Key.None ? e.Key : e.SystemKey;
+            if (OfferKeyToRecorder(key, System.Windows.Input.Keyboard.Modifiers)) e.Handled = true;
+        }), true);
         // Esc folds the open island (when nothing inside used the key first, e.g. the app search)
         KeyDown += (_, e) =>
         {
@@ -98,8 +108,8 @@ public partial class MainWindow : Window
             // it grows out of a pill (Dynamic menu), its glass with it
             ((ContextMenu)m).Dispatcher.BeginInvoke(() => Views.MenuMorph.Open((ContextMenu)m, MenuGlass), System.Windows.Threading.DispatcherPriority.Loaded);
         }));
-        // menus are glass where Windows can blur (and the person hasn't turned transparency off)
-        Application.Current.Resources["MenuBg"] = new SolidColorBrush(MenuGlass ? Color.FromArgb(0xA8, 0x1E, 0x1E, 0x24) : Color.FromArgb(0xF2, 0x1E, 0x1E, 0x22));
+        // menus keep one fixed look of their own (App.xaml): dark glass where Windows can blur, solid dark
+        // otherwise — never the island theme's colours
         EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.ClosedEvent, new RoutedEventHandler((_, _) => _menusOpen = Math.Max(0, _menusOpen - 1)));
 
         PlaceWindow();
@@ -109,6 +119,7 @@ public partial class MainWindow : Window
         // hover: not while typing (the cursor just happens to sit there), and on the tab that fits the moment
         _expandDelay.Tick += (_, _) => { _expandDelay.Stop(); if (_mode == Mode.Compact && !_dragging && (!Typing || _alerts.Unread > 0)) OpenSmart(); };
         _collapseDelay.Tick += (_, _) => { _collapseDelay.Stop(); TryCollapse(); };
+        _restDelay.Tick += (_, _) => { _restDelay.Stop(); EnterRest(); };
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); if (_mode == Mode.Toast && !Island.IsMouseOver) SetMode(Mode.Compact); };
         _watch.Tick += (_, _) => Measure("fullscreen watch", WatchFullscreen);
 
@@ -121,6 +132,10 @@ public partial class MainWindow : Window
         Closing += (_, _) => Shutdown();
         // Windows is shutting down / the user signs out: close properly instead of being killed
         Application.Current.SessionEnding += (_, _) => { if (!_shutDown) Close(); };
+        // every way out leaves a line in the log: "it closed by itself" must be answerable after the fact
+        Application.Current.Exit += (_, e) => Log.Write($"exit: app exit, code={e.ApplicationExitCode}");
+        // the settings page, each time it comes up: a shortcut another program owns keeps its warning badge
+        SettingsPage.IsVisibleChanged += (_, e) => { if (e.NewValue is true) MarkTakenHotkeys(); };
     }
 
     [System.Runtime.InteropServices.DllImport("dwmapi.dll")] private static extern int DwmFlush();
@@ -130,9 +145,8 @@ public partial class MainWindow : Window
         bool rescued = StartupGuard.PreviousFailed && _settings.LiteGraphics != true;
         if (rescued)
         {
-            _settings.LiteGraphics = true;
-            _settings.Save();
-            Log.Write("start: the last start did not finish — light graphics switched on");
+            _rescueLite = true;   // this run only: the setting itself is left as the user chose it
+            Log.Write("start: the last start did not finish — light graphics for this run");
         }
         var up = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         up.Tick += (_, _) => { up.Stop(); StartupGuard.Done(); };
@@ -169,10 +183,17 @@ public partial class MainWindow : Window
         _watch.Start();
         ScheduleBlink();
         Safely("tray", CreateTray);
+        // the menus print the shortcuts the user actually has
+        Safely("shortcut hints", () =>
+        {
+            SyncHotkeyHints();
+            IslandMenu.Opened += (_, _) => SyncHotkeyHints();
+            if (_tray?.ContextMenuStrip is { } strip) strip.Opening += (_, _) => SyncHotkeyHints();
+        });
 
         if (rescued)
-            _ = Dispatcher.InvokeAsync(() => ShowToast("\uE7BA", L.T("Включена облегчённая графика"),
-                L.T("Прошлый запуск не удался, поэтому эффекты выключены. Вернуть: Настройки → Поведение."), ms: 8000),
+            _ = Dispatcher.InvokeAsync(() => ShowToast("\uE7BA", V.T("本次已临时关闭特效", "Effects are off for this run"),
+                V.T("上次启动没有正常完成。下次启动会自动恢复。", "The last start did not finish. The next start restores them."), ms: 8000),
                 System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         if (_settings.Hidden) HideIsland(animate: false);
 
@@ -219,6 +240,60 @@ public partial class MainWindow : Window
                     Application.Current.Shutdown();
                     return;
                 }
+                if (action == "menushot")
+                {
+                    await MenuShotAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "restcheck")
+                {
+                    await RestCheckAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "hotkeycheck")
+                {
+                    await HotkeyCheckAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "alertread")
+                {
+                    await AlertReadCheckAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "tabclick")
+                {
+                    await TabClickCheckAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "notespage")
+                {
+                    await NotesPageCheckAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "stickysafe")
+                {
+                    await StickySafeCheckAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "clipcheck")
+                {
+                    await ClipCheckAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "stickyrescue")
+                {
+                    await StickyRescueCheckAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
             });
         }
 #endif
@@ -237,34 +312,17 @@ public partial class MainWindow : Window
         // photograph itself (the glass turned opaque a second after opening). Also keeps it out of screenshots.
         ApplyCaptureExclusion();
         Native.AddClipboardFormatListener(_hwnd);
-        uint mods = Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT;
-        foreach (var (id, vk, name) in new[] { (1, 0x49u, "I"), (2, 0x54u, "T") })
-            if (!Native.RegisterHotKey(_hwnd, id, mods, vk))
-                Log.Write($"Ctrl+Alt+{name} is taken by another program");
-        RegisterOpenHotkey();
+        // every global shortcut comes from the one table (Settings › Shortcuts)
+        var taken = Hotkeys.RegisterAll(_hwnd, _settings);
+        // a shortcut that does not work is worth a word once — otherwise the keys just seem dead
+        if (taken.Count > 0)
+            _ = Dispatcher.InvokeAsync(() => ShowToast("\uE765",
+                V.F("{0} 已被其他程序占用", "{0} is taken by another program", string.Join("、", taken.Select(t => t.Text))),
+                V.T("在「设置 → 快捷键」里按下新的组合键即可改掉。", "Press a new combination in Settings › Shortcuts to change it."), ms: 7000),
+                DispatcherPriority.ApplicationIdle);
     }
 
     // ---------------------------------------------------------------- open / fold the island from the keyboard
-
-    public static readonly (string Name, uint Mods, uint Vk)[] OpenHotkeys =
-    [
-        ("Ctrl+Alt+O", Native.MOD_CONTROL | Native.MOD_ALT, 0x4F),
-        ("Ctrl+Alt+A", Native.MOD_CONTROL | Native.MOD_ALT, 0x41),
-        ("Alt+Q", Native.MOD_ALT, 0x51),
-        ("Ctrl+Shift+Space", Native.MOD_CONTROL | 0x4, 0x20),
-    ];
-
-    /// <summary>Registers the chosen shortcut; false when another program already owns it.</summary>
-    private bool RegisterOpenHotkey()
-    {
-        if (_hwnd == IntPtr.Zero) return true;
-        Native.UnregisterHotKey(_hwnd, 7);
-        var hk = OpenHotkeys.FirstOrDefault(h => h.Name == _settings.OpenHotkey);
-        if (hk.Name == null) return true;   // off
-        bool ok = Native.RegisterHotKey(_hwnd, 7, hk.Mods | Native.MOD_NOREPEAT, hk.Vk);
-        if (!ok) Log.Write($"{hk.Name} is taken by another program");
-        return ok;
-    }
 
     private void ToggleOpenFromKeyboard()
     {
@@ -295,12 +353,18 @@ public partial class MainWindow : Window
         }
         if (msg == Native.WM_HOTKEY)
         {
-            switch (wParam.ToInt32())
+            var action = Hotkeys.ActionOfId(wParam.ToInt32());
+#if DEBUG
+            if (_hotkeyTestFired is { } probe) { probe(); handled = true; return IntPtr.Zero; }
+#endif
+            switch (action)
             {
-                case 1: ToggleHidden(); break;
-                case 2: ToggleTheme(); break;
-                case 7: ToggleOpenFromKeyboard(); break;
-                case >= 20 and <= 29: OnVerjotHotkey(wParam.ToInt32()); break;   // Verjot's shortcuts
+                case HotkeyAction.Hide: ToggleHidden(); break;
+                case HotkeyAction.Theme: ToggleTheme(); break;
+                case HotkeyAction.Open: ToggleOpenFromKeyboard(); break;
+                case HotkeyAction.Meeting: _ = ToggleMeeting(); break;
+                case HotkeyAction.Bookmark: MarkMoment(); break;
+                case HotkeyAction.Note: QuickNote(); break;
             }
             handled = true;
         }
@@ -313,10 +377,17 @@ public partial class MainWindow : Window
     {
         if (_shutDown) return;
         _shutDown = true;
-        for (int id = 1; id <= 29; id++) Native.UnregisterHotKey(_hwnd, id);
+        // who asked for the exit: the tray, the island menu, a sign-out, or something else — the log will say
+        var why = new System.Diagnostics.StackTrace(1, false);
+        var frames = string.Join(" <- ", Enumerable.Range(0, Math.Min(5, why.FrameCount))
+            .Select(i => why.GetFrame(i)?.GetMethod()?.Name ?? "?"));
+        Log.Write("exit: main window closing via " + frames);
+        Hotkeys.UnregisterAll(_hwnd);
         Native.RemoveClipboardFormatListener(_hwnd);
         _sideToast?.Close();
         _settings.Save();
+        // a --run check must not overwrite the user's own history with its test content
+        try { if (_settings.ClipHistory && !Settings.ReadOnly) ClipboardStore.Save(_clips.Select(ToEntry).ToList()); } catch { /* the next run starts with what it has */ }
         MagCapture.MarkClean();   // a normal exit: Windows did not take us down inside the magnifier
         StartupGuard.Done();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
@@ -369,6 +440,7 @@ public partial class MainWindow : Window
 
     private void SavePosition()
     {
+        if (_microDrag) { _microDrag = false; return; }   // a slipping hand left it where it was
         // moved while a program with its own place was in front (or floated to that place): it is that program's place
         if (_placeOwner != null) _settings.AppPlaces[_placeOwner] = [Left + Width / 2, Top];
         else
@@ -662,7 +734,7 @@ public partial class MainWindow : Window
 
     // ================================================================ modes
 
-    /// <summary>Compact pill hugs its content (live activity text, dots, weather…).</summary>
+    /// <summary>Compact pill hugs its content (live activity text, dots, the unread badge…).</summary>
     private double CompactWidth
     {
         get
@@ -682,14 +754,19 @@ public partial class MainWindow : Window
 
     private FrameworkElement[] AllPages => [NotifyPage, MeetingPage, HermesPage, ClipPage, NotesPage, SettingsPage];
 
-    private FrameworkElement CurrentPage
-    {
-        get
-        {
-            int i = Array.FindIndex(Tabs, t => t.IsChecked == true);
-            return AllPages[Math.Max(0, i)];
-        }
-    }
+    /// <summary>
+    /// The page of a tab, by name. It used to be the tab's index into <see cref="AllPages"/>, and the two lists
+    /// were in different orders — the clipboard tab opened the notes page and the notes tab the clipboard one.
+    /// </summary>
+    private FrameworkElement PageOf(RadioButton? tab) =>
+        ReferenceEquals(tab, TabMeeting) ? MeetingPage
+        : ReferenceEquals(tab, TabChat) ? HermesPage
+        : ReferenceEquals(tab, TabClip) ? ClipPage
+        : ReferenceEquals(tab, TabNotes) ? NotesPage
+        : ReferenceEquals(tab, TabSettings) ? SettingsPage
+        : NotifyPage;
+
+    private FrameworkElement CurrentPage => PageOf(Tabs.FirstOrDefault(t => t.IsChecked == true) ?? TabNotify);
 
     private Size TargetSize(Mode mode)
     {
@@ -720,6 +797,10 @@ public partial class MainWindow : Window
     private void SetMode(Mode mode)
     {
         var old = _mode;
+        // the notice has left the screen (clicked, folded, replaced): its five minutes end with it, or the
+        // pill could not fold into the bar until they were over — "it never folds after a notification"
+        if (mode != Mode.Toast) _toastTimer.Stop();
+        if (mode != Mode.Expanded) StopHotkeyRecording();   // a recorder must not keep the keyboard after folding
         _mode = mode;
 
         var views = new Dictionary<Mode, FrameworkElement>
@@ -758,6 +839,9 @@ public partial class MainWindow : Window
     private void Expand()
     {
         SetMode(Mode.Expanded);
+        // the page itself: XAML starts every page collapsed, and Tab_Checked only runs when the tab CHANGES.
+        // Opening on the tab that is already selected (the usual case) must still show its page.
+        if (CurrentPage.Visibility != Visibility.Visible) Reveal(CurrentPage, 0.98, 0, 0);
         OnPageShown();
     }
 
@@ -765,7 +849,9 @@ public partial class MainWindow : Window
     {
         if (_pinnedOpen || _dragging || _mode != Mode.Expanded) return;
         if (IslandMenu.IsOpen) return;
-        if (IsActive && IsKeyboardFocusWithin) return;              // typing (city, chat…)
+        // only a text field keeps it open: clicking a tab also puts the keyboard focus somewhere in the island,
+        // and that used to hold the open island out for ever
+        if (IsActive && Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or PasswordBox) return;
         if (IsActive && TabChat.IsChecked == true) return;           // chatting
         SetMode(Mode.Compact);
     }
@@ -802,9 +888,16 @@ public partial class MainWindow : Window
     {
         if (PresentationSource.FromVisual(Island) == null) return false;
         Native.GetCursorPos(out var p);
+        if (_fakeCursor is Native.POINT fake) p = fake;   // screenshots / tests: the cursor they pretend
         var at = Island.PointFromScreen(new Point(p.X, p.Y));
         return at.X >= 0 && at.Y >= 0 && at.X < Island.ActualWidth && at.Y < Island.ActualHeight;
     }
+
+    /// <summary>
+    /// The cursor is over the island. Normally WPF's own answer; a test run that pretends a cursor position
+    /// (<see cref="_fakeCursor"/>) asks by screen position instead, so the real mouse cannot hold the island open.
+    /// </summary>
+    private bool OverIsland => _fakeCursor == null ? Island.IsMouseOver : CursorOnIsland();
 
     private int _tabIndex;
 
@@ -812,6 +905,7 @@ public partial class MainWindow : Window
     private void Tab_Checked(object sender, RoutedEventArgs e)
     {
         if (TabSettings == null) return; // during InitializeComponent
+        if (!ReferenceEquals(sender, TabSettings)) StopHotkeyRecording();
         int index = Array.IndexOf(PageTabs.Append(TabSettings).ToArray(), sender as RadioButton);   // in the order the user sees
         double slide = index > _tabIndex ? 26 : index < _tabIndex ? -26 : 0;
         _tabIndex = Math.Max(0, index);
@@ -819,6 +913,12 @@ public partial class MainWindow : Window
         foreach (var page in AllPages)
             page.Visibility = Visibility.Collapsed;
         if (_mode == Mode.Expanded && CursorOnIsland()) _collapseDelay.Stop();   // switching pages must not fold under the cursor
+        // the header may have moved under the cursor with the new page's size: the tabs stay at hand
+        if (_mode == Mode.Expanded && _settings.TabIcons != "always" && CursorOverTabArea())
+        {
+            _iconsHide.Stop();
+            if (!_iconsShown) ShowTabIcons(true, animate: false);
+        }
 
         Reveal(CurrentPage, 0.98, slide, 0);
         UpdatePageDots();
@@ -863,6 +963,7 @@ public partial class MainWindow : Window
     // ================================================================ press, drag, swipe
 
     private bool _pressed, _dragging, _justDragged;
+    private bool _microDrag;   // a slip while clicking, not a move worth remembering
     private Point _pressCursor, _pressWindow;
     private readonly List<(DateTime T, Point P)> _samples = new();
 
@@ -890,7 +991,9 @@ public partial class MainWindow : Window
         while (d != null)
         {
             if (d is ButtonBase or TextBoxBase or Slider or ScrollBar or InkCanvas) return true;
-            if (d is FrameworkElement fe && fe.Name is "ChatHost" or "MusicWebHost" or "MusicResults" or "ShelfList" or "CommandResults") return true;
+            // the header is a control surface too: a click between two tabs must not start dragging the window
+            if (d is FrameworkElement fe && fe.Name is "ChatHost" or "MusicWebHost" or "MusicResults" or "ShelfList" or "CommandResults"
+                    or "TabArea" or "TabStrip" or "PageDots" or "DotsRow") return true;
             d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
         }
         return false;
@@ -950,7 +1053,7 @@ public partial class MainWindow : Window
         var d = c - _pressCursor;
         if (!_dragging)
         {
-            if (Math.Abs(d.X) < 6 && Math.Abs(d.Y) < 6) return;
+            if (Math.Abs(d.X) < 8 && Math.Abs(d.Y) < 8) return;   // a hand slipping on a click, not a drag
             _dragging = true;
             OnDragStarted();
             _expandDelay.Stop();
@@ -995,6 +1098,8 @@ public partial class MainWindow : Window
         if (_dragging)
         {
             _dragging = false;
+            // a move this small is a slip: it is not worth remembering, and must not become an app's place
+            _microDrag = Math.Abs(_px.Target - _pressWindow.X) + Math.Abs(_py.Target - _pressWindow.Y) < 24;
             _px.Stiffness = _py.Stiffness = 560;      // the throw and the settle stay soft
             _px.Damping = _py.Damping = 38;
             Island.ReleaseMouseCapture();
@@ -1046,6 +1151,7 @@ public partial class MainWindow : Window
     private void HideIsland(bool animate)
     {
         if (_hidden && animate) return;
+        if (_resting) { _resting = false; _restDelay.Stop(); Island.BeginAnimation(OpacityProperty, null); Island.Opacity = 1; }   // the manual hide takes over
         if (_mode != Mode.Compact && _mode != Mode.Claude) SetMode(Mode.Compact);
         _hidden = true;
         if (_yield.Reset()) StopYield(reopen: false);   // the gaze loop rests while hidden: the handle would stay see-through
@@ -1058,6 +1164,14 @@ public partial class MainWindow : Window
             _settings.CenterX = Left + Width / 2;
         }
         _settings.Save();
+
+        // the first time the island is hidden, say how to get it back (the handle at the top is easy to miss)
+        if (!_settings.HideHintShown)
+        {
+            _settings.HideHintShown = true;
+            _settings.Save();
+            ShowToast("", V.T("岛体已隐藏", "Island hidden"), HideHintText(), ms: 6000, force: true);
+        }
 
         void Finish()
         {
@@ -1086,6 +1200,8 @@ public partial class MainWindow : Window
     {
         if (!_hidden) return;
         _hidden = false;
+        if (_resting) { _resting = false; _restDelay.Stop(); Island.BeginAnimation(OpacityProperty, null); Island.Opacity = 1; }
+        RestartRestWait();   // brought back by hand: a timed choice counts its minutes from now
         UpdateAuraVisibility();
         _settings.Hidden = false;
         _settings.Save();
@@ -1123,6 +1239,7 @@ public partial class MainWindow : Window
 
     private void Handle_MouseEnter(object sender, MouseEventArgs e)
     {
+        if (_resting) WakeFromBar();   // a cursor over the bar: the pill comes back and the usual hover opens it
         var ease = new SpringEase { DampingRatio = 0.55 };
         HandlePill.BeginAnimation(WidthProperty, new DoubleAnimation(84, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
         HandlePill.BeginAnimation(HeightProperty, new DoubleAnimation(9, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
@@ -1132,6 +1249,7 @@ public partial class MainWindow : Window
     private void Handle_MouseLeave(object sender, MouseEventArgs e)
     {
         _handlePressed = false;
+        if (_resting) return;   // the resting bar keeps its own size: the next fold sets it again
         var ease = new SpringEase { DampingRatio = 0.6 };
         HandlePill.BeginAnimation(WidthProperty, new DoubleAnimation(56, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
         HandlePill.BeginAnimation(HeightProperty, new DoubleAnimation(6, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
@@ -1149,7 +1267,7 @@ public partial class MainWindow : Window
         {
             Handle.MouseLeftButtonUp -= HandleUp;
             Handle.ReleaseMouseCapture();
-            if (_handlePressed) { _handlePressed = false; ShowIsland(); }
+            if (_handlePressed) { _handlePressed = false; OpenFromBar(); }
         }
     }
 
@@ -1160,7 +1278,7 @@ public partial class MainWindow : Window
         {
             _handlePressed = false;
             Handle.ReleaseMouseCapture();
-            ShowIsland();
+            OpenFromBar();
         }
     }
 
@@ -1289,7 +1407,7 @@ public partial class MainWindow : Window
             ch.Tick(gazeDt);
         }
 
-        if (_mode == Mode.Compact) Drive(Character);
+        if (_mode == Mode.Compact && !_resting) Drive(Character);   // folded into the bar: nobody to look at the cursor
         // the same character keeps you company in the open menu
         bool menu = _mode == Mode.Expanded && _settings.Character != "none";
         var menuVis = menu ? Visibility.Visible : Visibility.Collapsed;
@@ -1331,9 +1449,11 @@ public partial class MainWindow : Window
 
     /// <param name="keep">A notification (a message, Claude, a timer, a download…), not an answer to what the user just
     /// did: it also goes on the Home page's stack, shown or not.</param>
-    public void ShowToast(string glyph, string title, string? text, Action? onClick = null, Brush? badge = null, int ms = 2600, bool keep = false)
+    /// <param name="force">Show even while the island is hidden (the "how to get it back" hint).</param>
+    public void ShowToast(string glyph, string title, string? text, Action? onClick = null, Brush? badge = null, int ms = 2600, bool keep = false, bool force = false)
     {
-        if (_mode == Mode.Claude || _hidden) return;
+        if (_mode == Mode.Claude || (_hidden && !force)) return;
+        if (_resting) ExitRest();   // something to say: the island comes back from the bar
         // the island is open: the notice goes beside it, the open island stays as it is (folding it for a notice
         // threw away what the user was doing there)
         if (_mode == Mode.Expanded && IsLoaded && PresentationSource.FromVisual(Island) != null)
@@ -1421,24 +1541,33 @@ public partial class MainWindow : Window
     private void CreateTray()
     {
         using var iconStream = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/icon.ico"))!.Stream;
+        // The tray menu has its own fixed light card (Services/TrayMenu.cs): it never follows the island's theme.
+        var strip = new TrayMenu();
         _tray = new Forms.NotifyIcon
         {
             Icon = new System.Drawing.Icon(iconStream, Forms.SystemInformation.SmallIconSize),
-            Text = Settings.Safe ? "Verjot · " + L.T("безопасный режим") : "Verjot",
+            Text = Settings.Safe ? V.T("岛记", "Verjot") + " · " + L.T("безопасный режим") : V.T("岛记", "Verjot"),
             Visible = true,
-            ContextMenuStrip = new Forms.ContextMenuStrip(),
+            ContextMenuStrip = strip,
         };
-        // Verjot's three things come first
-        _tray.ContextMenuStrip.Items.Add(V.T("通知", "Alerts"), null, (_, _) => OpenTab(TabNotify));
-        _tray.ContextMenuStrip.Items.Add(V.T("会议录音  (Ctrl+Alt+L)", "Meeting recording  (Ctrl+Alt+L)"), null, (_, _) => _ = ToggleMeeting());
-        _tray.ContextMenuStrip.Items.Add(V.T("速记  (Ctrl+Alt+J)", "Quick note  (Ctrl+Alt+J)"), null, (_, _) => QuickNote());
-        _tray.ContextMenuStrip.Items.Add(new Forms.ToolStripSeparator());
-        _tray.ContextMenuStrip.Items.Add(L.T("Показать / спрятать  (Ctrl+Alt+I)"), null, (_, _) => ToggleHidden());
-        _tray.ContextMenuStrip.Items.Add(L.T("Выровнять по центру"), null, (_, _) => AlignIsland());
-        _tray.ContextMenuStrip.Items.Add(L.T("Сменить тему  (Ctrl+Alt+T)"), null, (_, _) => ToggleTheme());
-        _tray.ContextMenuStrip.Items.Add(L.T("Настройки"), null, (_, _) => OpenTab(TabSettings));
-        _tray.ContextMenuStrip.Items.Add(new Forms.ToolStripSeparator());
-        _tray.ContextMenuStrip.Items.Add(L.T("Выход"), null, (_, _) => Close());
+        // Verjot's three things come first; shortcuts live in their own column, like the island menus
+        Forms.ToolStripMenuItem Mi(string text, string gesture, EventHandler click) =>
+            new(text, null, click) { ShortcutKeyDisplayString = gesture };
+
+        strip.Items.Add(Mi(V.T("通知", "Alerts"), "", (_, _) => OpenTab(TabNotify)));
+        _trayMeeting = Mi(V.T("会议录音", "Meeting recording"), Hotkeys.Text(_settings, HotkeyAction.Meeting), (_, _) => _ = ToggleMeeting());
+        strip.Items.Add(_trayMeeting);
+        _trayNote = Mi(V.T("速记", "Quick note"), Hotkeys.Text(_settings, HotkeyAction.Note), (_, _) => QuickNote());
+        strip.Items.Add(_trayNote);
+        strip.Items.Add(new Forms.ToolStripSeparator());
+        _trayHide = Mi(L.T("Показать / спрятать"), Hotkeys.Text(_settings, HotkeyAction.Hide), (_, _) => ToggleHidden());
+        strip.Items.Add(_trayHide);
+        strip.Items.Add(Mi(L.T("Выровнять по центру"), "", (_, _) => AlignIsland()));
+        _trayTheme = Mi(L.T("Сменить тему"), Hotkeys.Text(_settings, HotkeyAction.Theme), (_, _) => ToggleTheme());
+        strip.Items.Add(_trayTheme);
+        strip.Items.Add(Mi(L.T("Настройки"), "", (_, _) => OpenTab(TabSettings)));
+        strip.Items.Add(new Forms.ToolStripSeparator());
+        strip.Items.Add(Mi(L.T("Выход"), "", (_, _) => Close()));
         _tray.MouseClick += (_, a) => { if (a.Button == Forms.MouseButtons.Left) ToggleHidden(); };
     }
 }

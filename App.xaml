@@ -704,7 +704,9 @@
 
     <!-- drop-down list in the same soft style: rounded field, floating rounded menu with a soft shadow -->
     <!-- menus (right click on the island, voices, apps, themes): a dark rounded panel like macOS, icons on the left,
-         shortcuts on the right, a soft highlight under the pointer -->
+         shortcuts on the right, a soft highlight under the pointer.
+         Fixed look: the island's design language (dark glass, rounded rows, soft hover) but its colours are set
+         here once and never follow the island theme. -->
     <Style TargetType="ContextMenu">
       <Setter Property="OverridesDefaultStyle" Value="True"/>
       <Setter Property="HasDropShadow" Value="False"/>
@@ -715,9 +717,9 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ContextMenu">
-            <!-- Liquid Glass: the window behind is blurred live (MainWindow: menu opened), this is the tint over it;
-                 corners concentric with the rows (16 = 10 + 6 of padding) -->
-            <Border Padding="6" CornerRadius="16" MinWidth="230" Background="{DynamicResource MenuBg}" BorderThickness="1">
+            <!-- Liquid Glass: the window behind is blurred live (MainWindow: menu opened), this is the fixed tint
+                 over it; corners concentric with the rows (16 = 10 + 6 of padding) -->
+            <Border Padding="6" CornerRadius="16" MinWidth="230" Background="#F01E1E24" BorderThickness="1">
               <Border.BorderBrush>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                   <GradientStop Color="#80FFFFFF" Offset="0"/>
@@ -776,9 +778,13 @@
               </Grid>
             </Border>
             <ControlTemplate.Triggers>
+              <!-- hover: the island's soft glass highlight (not a hard colour block); press: a touch deeper -->
               <Trigger Property="IsHighlighted" Value="True">
-                <Setter TargetName="Row" Property="Background" Value="#0A84FF"/>
+                <Setter TargetName="Row" Property="Background" Value="#26FFFFFF"/>
                 <Setter TargetName="IconHost" Property="Opacity" Value="1"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Row" Property="Background" Value="#3DFFFFFF"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Check" Property="Visibility" Value="Visible"/>

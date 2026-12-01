@@ -12,15 +12,20 @@ public partial class App : Application
         base.OnStartup(e);
         WatchCrashes();
 
-        _mutex = new Mutex(true, "Verjot.SingleInstance", out bool created);
+        // a test / picture run (--run) is a separate, short-lived copy: it must be able to start
+        // while the real island is up, and it neither takes nor holds the single-instance lock
+        bool toolRun = e.Args.Contains("--run");
+        bool created = true;
+        _mutex = toolRun ? null : new Mutex(true, "Verjot.SingleInstance", out created);
         if (!created && e.Args.Contains("--restart"))
         {
             // relaunched after a language change: wait for the old instance to let go
-            try { created = _mutex.WaitOne(TimeSpan.FromSeconds(8)); }
+            try { created = _mutex!.WaitOne(TimeSpan.FromSeconds(8)); }
             catch (AbandonedMutexException) { created = true; }
         }
         if (!created)
         {
+            Log.Write("exit: another instance holds the single-instance lock — this copy closes");
             Shutdown();
             return;
         }

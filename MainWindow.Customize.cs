@@ -200,6 +200,17 @@ public partial class MainWindow
     {
         _pageTabs = null;
         var ordered = OrderedTabs();
+        // a tab cannot be hidden and stay the one the island is on: the header would show no selection at all
+        if (PageTabs.Length == 0)
+        {
+            // at least one page stays: the last tab that was turned off comes back
+            _settings.HiddenTabs.Clear();
+            _pageTabs = null;
+            Log.Write("tabs: every tab was hidden — they all come back");
+        }
+        var current = Tabs.FirstOrDefault(t => t.IsChecked == true);
+        if (current != null && !PageTabs.Contains(current) && PageTabs.Length > 0)
+            PageTabs[0].IsChecked = true;   // the page that just went away: the first visible one takes over
         foreach (var t in ordered) TabStrip.Children.Remove(t);
         foreach (var t in ordered)
         {
@@ -413,7 +424,7 @@ public partial class MainWindow
     /// </summary>
     private void UpdateIdleDim()
     {
-        if (_hidden || _fullscreenHidden) { _idleDim = null; return; }
+        if (_hidden || _fullscreenHidden || _resting) { _idleDim = null; return; }   // resting: the fade owns the opacity
         bool dim = _settings.IdleOpacity < 100 && _mode == Mode.Compact && !Island.IsMouseOver && !_editMode && !_dragging && _reach.Target < 0.02;
         if (dim == _idleDim) return;
         _idleDim = dim;

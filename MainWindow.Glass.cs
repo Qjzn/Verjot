@@ -637,7 +637,7 @@ public partial class MainWindow
     private void UpdateAuraVisibility()
     {
         // never over a game or a full-screen video: the glow would cost frames there
-        bool show = _auraBrush != null && !Lite && _mode == Mode.Compact && !false && !_fullscreenHidden && !_hidden;
+        bool show = _auraBrush != null && !Lite && _mode == Mode.Compact && !false && !_fullscreenHidden && !_hidden && !_resting;
         if (show && _auraPaused) { _auraPaused = false; SetupAura(); return; }   // starts the glow again
         if (!show && _auraBrush != null && !_auraPaused)
         {
@@ -687,15 +687,87 @@ public partial class MainWindow
 
     private readonly DispatcherTimer _iconsHide = new() { Interval = TimeSpan.FromMilliseconds(160) };
 
+    /// <summary>
+    /// Is the cursor really over the tab strip? WPF's own "the mouse is over it" is a step behind after the
+    /// island changes size: the header moves under a still cursor and no MouseEnter is raised for it. Asked
+    /// by position, so the strip is never left switched off while the cursor sits on it.
+    /// </summary>
+    private bool CursorOverTabArea()
+    {
+        if (!IsLoaded || TabArea.ActualWidth <= 0 || PresentationSource.FromVisual(TabArea) == null) return false;
+        Native.GetCursorPos(out var p);
+        if (_fakeCursor is Native.POINT fake) p = fake;   // screenshots / tests: the cursor they pretend
+        var at = TabArea.PointFromScreen(new Point(p.X, p.Y));
+        return at.X >= 0 && at.Y >= 0 && at.X < TabArea.ActualWidth && at.Y < TabArea.ActualHeight;
+    }
+
     private void TabArea_MouseEnter(object sender, MouseEventArgs e)
     {
         _iconsHide.Stop();
         if (_settings.TabIcons != "always") ShowTabIcons(true, animate: true);
     }
 
+    /// <summary>The cursor moves inside the header while the icons are away: they come back at once.</summary>
+    private void TabArea_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_settings.TabIcons == "always" || _iconsShown) return;
+        _iconsHide.Stop();
+        ShowTabIcons(true, animate: true);
+    }
+
+    /// <summary>
+    /// A click on the header while the icons are away (a state Windows can leave behind after a resize):
+    /// the tabs come back, so the very next click lands on them instead of on nothing.
+    /// </summary>
+    private void TabArea_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_settings.TabIcons == "always" || _iconsShown) return;
+        _iconsHide.Stop();
+        ShowTabIcons(true, animate: false);
+    }
+
+    /// <summary>
+    /// A click that landed on the header but not on a tab — beside the strip, or in a gap that opened while the
+    /// page changed the island's width. The nearest tab is what was meant, so a fast hand never clicks "into nothing".
+    /// </summary>
+    private void TabArea_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_mode != Mode.Expanded || _editMode) return;
+        // the tab itself (or the strip, which handles its own background) has already dealt with it — and a dot
+        // in the calm state has its own handler: picking a "nearest tab" there would switch twice
+        // a Run inside a TextBlock is not a Visual: walk the logical tree when the visual one ends
+        for (DependencyObject? d = e.OriginalSource as DependencyObject; d != null && d != TabArea;)
+        {
+            if (d is System.Windows.Controls.Primitives.ToggleButton) return;
+            if (d is FrameworkElement fe && fe.Name is "DotsRow" or "PageDots") return;
+            d = d is Visual || d is System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(d)
+                : System.Windows.LogicalTreeHelper.GetParent(d);
+        }
+        var tabs = PageTabs;
+        if (tabs.Length == 0) return;
+        var at = e.GetPosition(TabArea);
+        System.Windows.Controls.RadioButton? best = null;
+        double bestDx = double.MaxValue;
+        foreach (var t in tabs)
+        {
+            if (!t.IsVisible || t.ActualWidth <= 0) continue;
+            var o = t.TranslatePoint(new Point(0, 0), TabArea);   // where it is laid out, without its own scale
+            double dx = Math.Abs(o.X + t.ActualWidth / 2 - at.X);
+            if (dx < bestDx) { bestDx = dx; best = t; }
+        }
+        if (best != null && best.IsChecked != true)
+        {
+            best.IsChecked = true;
+            e.Handled = true;
+        }
+    }
+
     private void TabArea_MouseLeave(object sender, MouseEventArgs e)
     {
         if (_settings.TabIcons == "always") return;
+        // a page change moves the header under a still cursor: that is not the cursor leaving
+        if (CursorOverTabArea()) return;
         // a short grace period: crossing a gap between icons must not flicker the strip
         _iconsHide.Tick -= HideIconsTick;
         _iconsHide.Tick += HideIconsTick;
@@ -705,7 +777,7 @@ public partial class MainWindow
     private void HideIconsTick(object? sender, EventArgs e)
     {
         _iconsHide.Stop();
-        if (!TabArea.IsMouseOver) ShowTabIcons(false, animate: true);
+        if (!TabArea.IsMouseOver && !CursorOverTabArea()) ShowTabIcons(false, animate: true);
     }
 
     /// <summary>Dots melt into icons one after another (and back) - opacity, scale and a little drift together.</summary>

@@ -1,3 +1,5 @@
+using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -10,26 +12,37 @@ namespace DynamicIsland;
 public partial class MainWindow
 {
 
-    /// <summary>The section menu: one section at a time, chosen from the top row of chips.</summary>
+    /// <summary>The section menu: one section at a time, chosen from the top row of chips. The last one seen comes back.</summary>
     private void BuildSectionNav()
     {
         SettingsNavRow.Children.Clear();
-        var first = true;
+        System.Windows.Controls.RadioButton? first = null, remembered = null;
         foreach (var section in SettingsSections.Children.OfType<System.Windows.Controls.StackPanel>())
         {
             var name = section.Tag as string ?? "";
             if (name.Length == 0) continue;
             var chip = new System.Windows.Controls.RadioButton { Style = (Style)FindResource("Segment"), GroupName = "SettingsNav", Content = name };
             var sec = section;
+            var sectionName = name;
             chip.Checked += (_, _) =>
             {
                 foreach (var s in SettingsSections.Children.OfType<System.Windows.Controls.StackPanel>())
                     s.Visibility = s == sec ? Visibility.Visible : Visibility.Collapsed;
                 SettingsScroll.ScrollToTop();
+                // the shortcuts section: refresh which combinations other programs own right now
+                if (sectionName == "快捷键") MarkTakenHotkeys();
+                if (!_settingsLoading && _settings.SettingsSection != sectionName)
+                {
+                    _settings.SettingsSection = sectionName;
+                    _settings.SaveSoon();
+                }
             };
             SettingsNavRow.Children.Add(chip);
-            if (first) { chip.IsChecked = true; first = false; }
+            first ??= chip;
+            if (name == _settings.SettingsSection) remembered = chip;
         }
+        var chosen = remembered ?? first;
+        if (chosen != null) chosen.IsChecked = true;
     }
 
     private bool _settingsLoading;
@@ -65,11 +78,13 @@ public partial class MainWindow
         _settings.Language = code;
         _settings.Save();
         if (Services.Loc.Resolve(code) == Services.Loc.Lang) return;
+        // say it before the restart, so the closing window is not a surprise
+        ShowToast("", V.T("语言已切换，岛记将重启", "Language changed — Verjot will restart"), null, ms: 2500);
         try
         {
             ((App)Application.Current).ReleaseSingleInstance();   // let the new copy start right away
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, "--restart") { UseShellExecute = false });
-            Close();
+            Dispatcher.InvokeAsync(async () => { await Task.Delay(900); Close(); }, System.Windows.Threading.DispatcherPriority.Background);
         }
         catch (Exception ex) { ShowToast("", L.T("Не получилось"), ex.Message); }
     }
@@ -78,6 +93,8 @@ public partial class MainWindow
     {
         BuildSectionNav();
         BuildLanguageList();
+        BuildRestList();
+        BuildHotkeyRows();
         BuildThemeGallery();
         foreach (var hex in Theme.Palette)
         {
@@ -160,6 +177,7 @@ public partial class MainWindow
         HandDrawnSwitch.IsChecked = _settings.HandDrawn;
         LockSwitch.IsChecked = _settings.LockPosition;
         SmartSwitch.IsChecked = _settings.SmartIsland;
+        ClipHistorySwitch.IsChecked = _settings.ClipHistory;
         FillHideAppPicker();
         CapsSwitch.IsChecked = _settings.ShowCapsLock;
         LayoutSwitch.IsChecked = _settings.ShowKeyboardLayout;
@@ -170,14 +188,10 @@ public partial class MainWindow
         CaptureSwitch.IsChecked = HideFromCapture;
         ScaleSlider.Value = Math.Clamp(_settings.IslandScale, 80, 130);
         LiteSwitch.IsChecked = Lite;
-        if (OpenHotkeyBox.Items.Count == 0)
-        {
-            foreach (var h in OpenHotkeys) OpenHotkeyBox.Items.Add(h.Name);
-            OpenHotkeyBox.Items.Add(L.T("Выключено"));
-        }
-        OpenHotkeyBox.SelectedIndex = Math.Max(0, Array.FindIndex(OpenHotkeys, h => h.Name == _settings.OpenHotkey) is int i && i >= 0 ? i : OpenHotkeys.Length);
-        OpenHotkeyStatus.Text = L.T("Ещё раз — свернуть. Esc или клик мимо — тоже.");
+        RefreshHotkeyRows();
         NotifySwitch.IsChecked = _settings.MirrorNotifications;
+        if (RestBox.ItemsSource == null) BuildRestList();
+        RestBox.SelectedItem = RestBox.ItemsSource.Cast<RestOption>().FirstOrDefault(o => o.Code == _settings.RestMode);
         RefreshNotifyHint();
         ColorBox.Text = _settings.IslandColor;
         HoverSwitch.IsChecked = _settings.ExpandOnHover;
@@ -185,7 +199,54 @@ public partial class MainWindow
         PlacePerAppSwitch.IsChecked = _settings.PlacePerApp;
         FullscreenSwitch.IsChecked = _settings.HideInFullscreen;
         AutostartSwitch.IsChecked = Autostart.IsEnabled;
+        RefreshFolderRows();
         _settingsLoading = false;
+    }
+
+    /// <summary>The two folders, as they are really used ("not chosen" shows where the default lands).</summary>
+    private void RefreshFolderRows()
+    {
+        FoldersTitle.Text = V.T("保存位置", "Where it is kept");
+        NotesPathBtn.Content = V.T("更改…", "Change…");
+        MeetingsPathBtn.Content = V.T("更改…", "Change…");
+        NotesPathBox.Text = VerjotFiles.NotesFolder;
+        MeetingsPathBox.Text = VerjotFiles.MeetingsFolder;
+        NotesPathBox.ToolTip = NotesPathBox.Text;
+        MeetingsPathBox.ToolTip = MeetingsPathBox.Text;
+    }
+
+    private void NotesPath_Click(object sender, RoutedEventArgs e) => PickFolder(notes: true);
+
+    private void MeetingsPath_Click(object sender, RoutedEventArgs e) => PickFolder(notes: false);
+
+    /// <summary>Pick the folder the notes (or the meetings) are written to, and move to it from now on.</summary>
+    private void PickFolder(bool notes)
+    {
+        try
+        {
+            string current = notes ? VerjotFiles.NotesFolder : VerjotFiles.MeetingsFolder;
+            using var dialog = new System.Windows.Forms.FolderBrowserDialog
+            {
+                Description = notes ? V.T("速记保存在哪里", "Where the notes are kept") : V.T("会议保存在哪里", "Where the meetings are kept"),
+                UseDescriptionForTitle = true,
+                ShowNewFolderButton = true,
+                SelectedPath = Directory.Exists(current) ? current : VerjotFiles.Root,
+            };
+            if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+            string chosen = dialog.SelectedPath;
+            if (notes) _settings.NotesFolder = chosen; else _settings.MeetingsFolder = chosen;
+            _settings.Save();
+            NotesStore.Resync();   // the day's file may be somewhere else now
+            if (_mode == Mode.Expanded && TabNotes.IsChecked == true) RenderNotes();
+            if (_mode == Mode.Expanded && TabMeeting.IsChecked == true) RenderMeeting();
+            RefreshFolderRows();
+            Log.Write($"folder: {(notes ? "notes" : "meetings")} -> {chosen}");
+        }
+        catch (Exception ex)
+        {
+            Log.Write("folder: pick: " + ex.GetType().Name + ": " + ex.Message);
+            ShowToast("\uE7BA", V.T("没能更改文件夹", "Could not change the folder"), ex.Message, ms: 5000, keep: true);
+        }
     }
 
     private void DarkSwitch_Click(object sender, RoutedEventArgs e)
@@ -251,6 +312,12 @@ public partial class MainWindow
         _settings.HideInFullscreen = FullscreenSwitch.IsChecked == true;
         _settings.LockPosition = LockSwitch.IsChecked == true;
         _settings.SmartIsland = SmartSwitch.IsChecked == true;
+        if (_settings.ClipHistory != (ClipHistorySwitch.IsChecked == true))
+        {
+            _settings.ClipHistory = ClipHistorySwitch.IsChecked == true;
+            if (!_settings.ClipHistory) { ClipboardStore.Clear(); _clips.Clear(); RenderClipboard(); }   // off: nothing kept
+            else SaveClipHistory();
+        }
         _settings.ShowCapsLock = CapsSwitch.IsChecked == true;
         _settings.ShowKeyboardLayout = LayoutSwitch.IsChecked == true;
         _settings.ShowLevels = LevelsSwitch.IsChecked == true;
@@ -290,18 +357,6 @@ public partial class MainWindow
 
     private void Donate_Click(object sender, RoutedEventArgs e) { if (DonateUrl.Length > 0) SafeShell.OpenUrl(DonateUrl); }
 
-    private void OpenHotkey_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
-    {
-        if (_settingsLoading || OpenHotkeyBox.SelectedIndex < 0) return;
-        int i = OpenHotkeyBox.SelectedIndex;
-        var chosen = i < OpenHotkeys.Length ? OpenHotkeys[i].Name : "";
-        _settings.OpenHotkey = chosen;
-        _settings.Save();
-        OpenHotkeyStatus.Text = RegisterOpenHotkey()
-            ? L.T("Ещё раз — свернуть. Esc или клик мимо — тоже.")
-            : L.T("Это сочетание уже занято другой программой — выберите другое.");
-    }
-
     private void LiquidSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_settingsLoading || !IsLoaded) return;
@@ -321,6 +376,7 @@ public partial class MainWindow
     private void Lite_Click(object sender, RoutedEventArgs e)
     {
         _settings.LiteGraphics = LiteSwitch.IsChecked == true;
+        _rescueLite = false;   // an explicit choice (either way) replaces the one-run rescue
         _settings.Save();
         ApplyGlass();
         CaptureFrost();
@@ -333,5 +389,28 @@ public partial class MainWindow
         try { Autostart.Set(AutostartSwitch.IsChecked == true); }
         catch (Exception ex) { ShowToast("", L.T("Автозапуск не изменён"), ex.Message); }
         AutostartSwitch.IsChecked = Autostart.IsEnabled;
+    }
+
+    private sealed record RestOption(string Code, string Label);
+
+    private void BuildRestList()
+    {
+        RestBox.ItemsSource = new[]
+        {
+            new RestOption("always", V.T("始终常驻在顶部", "Always at the top")),
+            new RestOption("idle", V.T("空闲几秒后收起", "Fold when quiet")),
+            new RestOption("3", V.T("3 分钟后自动收起", "Fold after 3 minutes")),
+            new RestOption("10", V.T("10 分钟后自动收起", "Fold after 10 minutes")),
+        };
+        // the SoftCombo template shows SelectionBoxItemTemplate, so the label comes from the ItemTemplate
+        // in XAML (DisplayMemberPath alone would print the record's ToString here).
+    }
+
+    private void Rest_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_settingsLoading || RestBox.SelectedItem is not RestOption opt || opt.Code == _settings.RestMode) return;
+        _settings.RestMode = opt.Code;
+        _settings.Save();
+        ApplyRestMode();
     }
 }

@@ -65,6 +65,8 @@ public partial class MainWindow
 
         var pick = lives.FirstOrDefault(l => l.Id == _liveChoice);
         if (pick.Id == null) { pick = lives.FirstOrDefault(); if (_liveChoice != null && lives.All(l => l.Id != _liveChoice)) _liveChoice = null; }
+        // a newly appeared activity is an event: a timed "stay at the top" counts its minutes from here
+        if (lives.Any(l => !_liveIds.Contains(l.Id))) RestartRestWait();
         _liveIds = lives.Select(l => l.Id).ToList();
         if (pick.Id != null) { icon = pick.Icon; text = pick.Text; ring = pick.Ring; ringBrush = pick.Brush; }
         UpdateLiveDots(pick.Id);
@@ -96,6 +98,7 @@ public partial class MainWindow
         }
 
         UpdateAlerts();   // Verjot: unread alerts, the meeting's live activity, the next notice in the queue
+        UpdateRest();     // quiet and nothing to show: fold into the bar at the top
     }
 
     private string? _liveChoice;            // the activity the user switched to with the wheel
@@ -172,6 +175,7 @@ public partial class MainWindow
 
         // Verjot reads every program's notifications once a second (see MainWindow.Alerts.cs)
         await Measure("alerts", PollAlertsAsync);
+        WatchNoticeSources();   // you opened the program yourself: its notices are read
         TrackHabits();
         if (_slowCount % 30 == 0 && _settings.CaptureHidden == null)   // NVIDIA's recorder may start later
         {
