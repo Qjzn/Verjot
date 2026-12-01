@@ -384,8 +384,14 @@
               </Grid.RowDefinitions>
               <Grid Grid.Row="0" Margin="0,0,0,8">
                 <StackPanel x:Name="SettingsNavRow" Orientation="Horizontal"/>
-                <TextBlock x:Name="VersionLine" HorizontalAlignment="Right" VerticalAlignment="Center"
-                           Style="{StaticResource Muted}" FontSize="11"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                  <TextBlock x:Name="VersionLine" VerticalAlignment="Center" Margin="0,0,10,0"
+                             Style="{StaticResource Muted}" FontSize="11"/>
+                  <Button x:Name="DiagOpenLog" Style="{StaticResource GhostPill}" Padding="10,4" FontSize="11.5"
+                          Margin="0,0,6,0" Click="DiagOpenLog_Click" Content="日志"/>
+                  <Button x:Name="DiagCopy" Style="{StaticResource GhostPill}" Padding="10,4" FontSize="11.5"
+                          Click="DiagCopy_Click" Content="复制诊断"/>
+                </StackPanel>
               </Grid>
               <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" MaxHeight="380" Margin="0" VerticalScrollBarVisibility="Hidden">
                 <StackPanel x:Name="SettingsSections">

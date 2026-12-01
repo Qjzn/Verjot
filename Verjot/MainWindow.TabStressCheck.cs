@@ -62,9 +62,10 @@ public partial class MainWindow
             foreach (var name in probe)
             {
                 var t = Tab(name);
-                for (int w = 0; w < 20 && !(_w.IsSettled && _h.IsSettled); w++) await Task.Delay(60);
                 // start from a different tab so the click has a visible effect
                 await To(name == "chat" ? "notify" : "meeting");
+                for (int w = 0; w < 20 && !(_w.IsSettled && _h.IsSettled); w++) await Task.Delay(60);
+                await Task.Delay(500);   // the strip keeps shifting after the page settles
                 var p = t.PointToScreen(new Point(t.ActualWidth / 2, t.ActualHeight / 2));
                 // the strip shifts while pages change: click where the tab *stays*
                 for (int k = 0; k < 6; k++)

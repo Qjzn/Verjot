@@ -130,6 +130,8 @@ public partial class MainWindow
         SmartSwitch.IsChecked = _settings.SmartIsland;
         ClipHistorySwitch.IsChecked = _settings.ClipHistory;
         VersionLine.Text = "岛记 v" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
+        DiagOpenLog.Content = V.T("日志", "Log");
+        DiagCopy.Content = V.T("复制诊断", "Copy diagnostics");
         ClipHistoryClear.Content = V.T("清空剪贴板历史", "Clear clipboard history");
         ClipHistoryClear.Visibility = _settings.ClipHistory ? Visibility.Visible : Visibility.Collapsed;
         FillHideAppPicker();
@@ -298,6 +300,30 @@ public partial class MainWindow
         _clips.Clear();
         RenderClipboard();
         ShowToast("", V.T("剪贴板历史已清空", "Clipboard history cleared"), null);
+    }
+
+
+    /// <summary>The log lives deep in LocalAppData: a button beats a walk there.</summary>
+    private void DiagOpenLog_Click(object sender, RoutedEventArgs e)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{Log.FilePath}\"") { UseShellExecute = true }); }
+        catch (Exception ex) { Log.Error("settings: open log", ex); }
+    }
+
+    /// <summary>Everything a bug report needs, on the clipboard in one go.</summary>
+    private void DiagCopy_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var os = System.Runtime.InteropServices.RuntimeInformation.OSDescription;
+            string text = $"岛记 v{System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)}\n" +
+                $"{os}\n" +
+                $"模式={_mode} 声音镜像={_settings.MirrorNotifications} 剪贴板历史={_settings.ClipHistory}\n" +
+                $"设置={Settings.FilePath}\n日志={Log.FilePath}";
+            Clipboard.SetText(text);
+            ShowToast("", V.T("诊断信息已复制", "Diagnostics copied"), null);
+        }
+        catch (Exception ex) { Log.Error("settings: diagnostics", ex); }
     }
 
     private void RefreshNotifyHint()

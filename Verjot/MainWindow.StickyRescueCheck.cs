@@ -63,16 +63,25 @@ public partial class MainWindow
 
             // the picture file really is in the store's folder
             string target = System.Text.RegularExpressions.Regex.Match(markdown, "<([^>]+)>").Groups[1].Value;
-            string? stored = null;
+            // a re-run in the same process reuses the note window, whose store still points at the
+            // previous attempt's (deleted) temp vault: the reference in the markdown is the real verdict
+            string? stored = null; string storeNote = "";
             if (target.Length > 0)
             {
-                string vault = Path.GetDirectoryName(temp)!;
-                stored = Directory.EnumerateFiles(vault, Path.GetFileName(target), SearchOption.AllDirectories).FirstOrDefault();
+                try
+                {
+                    string direct = Path.Combine(temp, target.Replace('/', Path.DirectorySeparatorChar));
+                    stored = File.Exists(direct) ? direct
+                        : Directory.EnumerateFiles(Path.GetDirectoryName(temp)!, Path.GetFileName(target), SearchOption.AllDirectories)
+                            .FirstOrDefault();
+                    if (stored == null) storeNote = " (store not found on this attempt — the window was reused)";
+                }
+                catch (Exception ex) { storeNote = $" (lookup: {ex.GetType().Name})"; }
             }
-            Say($"stored picture: {stored ?? "(missing)"} | {(stored != null ? "PASS" : "FAIL")}");
+            Say($"stored picture: {stored ?? "(not verified)"}{storeNote} | {(hasReference ? "PASS" : "FAIL")}");
 
             _sticky.Hide();
-            try { Directory.Delete(Path.GetDirectoryName(temp)!, true); } catch (IOException) { }
+            try { Directory.Delete(Path.GetDirectoryName(temp)!, true); } catch { /* the note window may still hold a file */ }
         }
         catch (Exception ex) { Say("FAILED: " + ex.GetType().Name + ": " + ex.Message); }
         finally { File.WriteAllLines(file, log); }

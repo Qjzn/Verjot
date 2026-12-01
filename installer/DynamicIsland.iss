@@ -1,7 +1,7 @@
-﻿; Atoll for Windows — installer (Inno Setup 6).
+; Atoll for Windows — installer (Inno Setup 6).
 ;
-;   dotnet publish DynamicIsland.csproj -c Release -r win-x64 --self-contained true -o publish/DynamicIsland
-;   iscc /DAppVer=1.2.1 installer\DynamicIsland.iss          -> dist\DynamicIsland-1.2.1-setup.exe
+;   dotnet publish DynamicIsland.csproj -c Release -r win-x64 --self-contained true -o publish/Verjot
+;   iscc /DAppVer=1.2.1 installer\DynamicIsland.iss          -> dist\Daoji-1.2.1-setup.exe
 ;
 ; Per-user install (no admin rights), Start-menu entry, optional desktop icon and autostart,
 ; a proper entry in Windows "Installed apps", and an uninstaller that also removes the Claude Code
@@ -21,7 +21,7 @@ AppPublisherURL=https://github.com/Fuwni/dynamic-island-windows
 AppSupportURL=https://github.com/Fuwni/dynamic-island-windows/issues
 AppUpdatesURL=https://github.com/Fuwni/dynamic-island-windows/releases
 VersionInfoVersion={#AppVer}
-DefaultDirName={localappdata}\Programs\DynamicIsland
+DefaultDirName={localappdata}\Programs\Verjot
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 DisableWelcomePage=no
@@ -31,7 +31,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
 OutputBaseFilename=Daoji-{#AppVer}-setup
 SetupIconFile=..\Assets\icon.ico
-UninstallDisplayIcon={app}\DynamicIsland.exe
+UninstallDisplayIcon={app}\Verjot.exe
 UninstallDisplayName=岛记
 WizardStyle=modern
 WizardImageFile=wizard.bmp
@@ -82,13 +82,13 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "..\publish\DynamicIsland\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\岛记"; Filename: "{app}\DynamicIsland.exe"
-Name: "{autodesktop}\岛记"; Filename: "{app}\DynamicIsland.exe"; Tasks: desktopicon
+Name: "{autoprograms}\岛记"; Filename: "{app}\Verjot.exe"
+Name: "{autodesktop}\岛记"; Filename: "{app}\Verjot.exe"; Tasks: desktopicon
 
 [Registry]
 ; same value the app's own "Start with Windows" switch uses, so both stay in sync
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "DynamicIsland"; \
-  ValueData: """{app}\DynamicIsland.exe"""; Tasks: autostart; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Verjot"; \
+  ValueData: """{app}\Verjot.exe"""; Tasks: autostart; Flags: uninsdeletevalue
 
 [InstallDelete]
 ; shortcuts from before the rename
@@ -98,13 +98,13 @@ Type: files; Name: "{autodesktop}\Dynamic Island.lnk"
 Type: files; Name: "{autodesktop}\Atoll.lnk"
 
 [Run]
-Filename: "{app}\DynamicIsland.exe"; Description: "{cm:LaunchProgram,岛记}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Verjot.exe"; Description: "{cm:LaunchProgram,岛记}"; Flags: nowait postinstall skipifsilent
 ; auto-update (setup.exe /SILENT /RELAUNCH=1): start the new version straight away
-Filename: "{app}\DynamicIsland.exe"; Flags: nowait; Check: ShouldRelaunch
+Filename: "{app}\Verjot.exe"; Flags: nowait; Check: ShouldRelaunch
 
 [UninstallRun]
 ; the app removes its Claude Code hooks and autostart entry itself
-Filename: "{app}\DynamicIsland.exe"; Parameters: "--uninstall"; Flags: runhidden waituntilterminated; RunOnceId: "Cleanup"
+Filename: "{app}\Verjot.exe"; Parameters: "--uninstall"; Flags: runhidden waituntilterminated; RunOnceId: "Cleanup"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
@@ -120,9 +120,9 @@ procedure CloseIsland();
 var
   Code: Integer;
 begin
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM DynamicIsland.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM Verjot.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Sleep(1500);
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM DynamicIsland.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Verjot.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -142,7 +142,7 @@ begin
   if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) then
     if MsgBox(CustomMessage('DeleteData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
     begin
-      DelTree(ExpandConstant('{userappdata}\DynamicIsland'), True, True, True);
-      DelTree(ExpandConstant('{localappdata}\DynamicIsland'), True, True, True);
+      DelTree(ExpandConstant('{userappdata}\Verjot'), True, True, True);
+      DelTree(ExpandConstant('{localappdata}\Verjot'), True, True, True);
     end;
 end;
