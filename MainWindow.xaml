@@ -56,14 +56,14 @@
       </Border.RenderTransform>
       <Border.ContextMenu>
         <ContextMenu x:Name="IslandMenu">
-          <MenuItem Header="Изменить размер…" Click="EditSize_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE740;"/></MenuItem.Icon></MenuItem>
-          <MenuItem Header="Выровнять по центру" Click="ResetPosition_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE8E3;"/></MenuItem.Icon></MenuItem>
-          <MenuItem x:Name="MiTheme" Header="Сменить тему" InputGestureText="Ctrl+Alt+T" Click="ToggleTheme_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE790;"/></MenuItem.Icon></MenuItem>
+          <MenuItem Header="调整大小…" Click="EditSize_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE740;"/></MenuItem.Icon></MenuItem>
+          <MenuItem Header="居中" Click="ResetPosition_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE8E3;"/></MenuItem.Icon></MenuItem>
+          <MenuItem x:Name="MiTheme" Header="切换主题" InputGestureText="Ctrl+Alt+T" Click="ToggleTheme_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE790;"/></MenuItem.Icon></MenuItem>
           <Separator/>
-          <MenuItem x:Name="MiHide" Header="Спрятать (смахнуть вверх)" InputGestureText="Ctrl+Alt+I" Click="HideIsland_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE70E;"/></MenuItem.Icon></MenuItem>
-          <MenuItem Header="Настройки" Click="OpenSettings_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE713;"/></MenuItem.Icon></MenuItem>
+          <MenuItem x:Name="MiHide" Header="隐藏（或上滑）" InputGestureText="Ctrl+Alt+I" Click="HideIsland_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE70E;"/></MenuItem.Icon></MenuItem>
+          <MenuItem Header="设置" Click="OpenSettings_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE713;"/></MenuItem.Icon></MenuItem>
           <Separator/>
-          <MenuItem Header="Выход" Click="Exit_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE7E8;"/></MenuItem.Icon></MenuItem>
+          <MenuItem Header="退出" Click="Exit_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE7E8;"/></MenuItem.Icon></MenuItem>
         </ContextMenu>
       </Border.ContextMenu>
 
@@ -207,25 +207,25 @@
           <!-- one rubber pill under the chosen tab (Rubber dock): it stretches between tabs and can be dragged along them -->
           <v:RubberStack x:Name="TabStrip" Orientation="Horizontal" VerticalAlignment="Center" Rim="True" PillRadius="16">
             <v:RubberStack.RenderTransform><TranslateTransform x:Name="TabStripShift"/></v:RubberStack.RenderTransform>
-            <RadioButton x:Name="TabNotify" Style="{StaticResource TabButton}" GroupName="Tabs" IsChecked="True" Content="Уведомления" Tag="&#xE7E7;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabMeeting" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Встречи" Tag="&#xE720;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabChat" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Чат" Tag="&#xE8BD;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabClip" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Буфер" Tag="&#xE77F;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabNotes" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Заметки" Tag="&#xE70B;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabNotify" Style="{StaticResource TabButton}" GroupName="Tabs" IsChecked="True" Content="通知" Tag="&#xE7E7;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabMeeting" Style="{StaticResource TabButton}" GroupName="Tabs" Content="会议" Tag="&#xE720;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabChat" Style="{StaticResource TabButton}" GroupName="Tabs" Content="对话" Tag="&#xE8BD;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabClip" Style="{StaticResource TabButton}" GroupName="Tabs" Content="剪贴板" Tag="&#xE77F;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabNotes" Style="{StaticResource TabButton}" GroupName="Tabs" Content="速记" Tag="&#xE70B;" Checked="Tab_Checked"/>
           </v:RubberStack>
           </Grid>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
             <v:CharacterView x:Name="MenuBuddy" VerticalAlignment="Center" Margin="0,0,12,0" Visibility="Collapsed"
-                             ToolTip="Нажми на меня"/>
+                             ToolTip="点我"/>
             <!-- the menu button (Settings > Layout): the island's menu, its lines turning into a cross while open -->
             <Button x:Name="MenuButton" Style="{StaticResource IconButton}" Width="30" Height="30" Margin="0,0,4,0" Visibility="Collapsed"
-                    Click="MenuButton_Click" ToolTip="Меню острова">
+                    Click="MenuButton_Click" ToolTip="岛内菜单">
               <v:MenuToggleIcon x:Name="MenuToggle"/>
             </Button>
             <TextBlock x:Name="ExpandedTime" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <RadioButton x:Name="TabSettings" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Настройки" Tag="&#xE713;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabSettings" Style="{StaticResource TabButton}" GroupName="Tabs" Content="设置" Tag="&#xE713;" Checked="Tab_Checked"/>
             <Button Style="{StaticResource IconButton}" Width="30" Height="30" FontSize="12" Content="&#xE70E;"
-                    ToolTip="Спрятать (или смахните вверх)" Click="HideIsland_Click"/>
+                    ToolTip="隐藏（或上滑）" Click="HideIsland_Click"/>
           </StackPanel>
 
           <Grid Grid.Row="1" Margin="0,10,0,0" x:Name="Pages">
@@ -393,13 +393,13 @@
                     <TextBlock Style="{StaticResource Caption}" Text="外观与主题" Margin="4,0,0,6"/>
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
                   <StackPanel>
-                    <TextBlock Style="{StaticResource Caption}" Text="ТЕМЫ"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="主题"/>
                     <WrapPanel x:Name="ThemeGallery" Margin="0,10,0,0"/>
                     <WrapPanel Margin="0,2,0,0">
-                      <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6" Click="ThemeStore_Click" Content="Галерея тем из интернета"/>
-                      <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6" Click="Photo_Click" Content="Своё фото…"/>
+                      <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6" Click="ThemeStore_Click" Content="在线主题库"/>
+                      <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6" Click="Photo_Click" Content="自定义图片…"/>
                       <Button x:Name="PhotoRemoveButton" Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6" Click="PhotoRemove_Click"
-                              Content="Убрать фото" Visibility="Collapsed"/>
+                              Content="移除图片" Visibility="Collapsed"/>
                     </WrapPanel>
                     <TextBlock x:Name="ThemeStoreStatus" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
                     <WrapPanel x:Name="ThemeStore" Margin="0,8,0,0"/>
@@ -408,7 +408,7 @@
                 </Border>
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
                   <StackPanel>
-                    <TextBlock Style="{StaticResource Caption}" Text="СТИЛЬ"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="样式"/>
                     <UniformGrid Columns="2" Margin="0,10,0,0">
                       <Border x:Name="StyleDocked" Tag="dock" CornerRadius="16" BorderThickness="2" Padding="8" Margin="0,0,5,0"
                               Background="{DynamicResource ChipBg}" Cursor="Hand" MouseLeftButtonUp="StyleCard_Click">
@@ -429,8 +429,8 @@
                               </Border>
                             </Border>
                           </Border>
-                          <TextBlock Text="У края" FontSize="13" FontWeight="SemiBold" Margin="2,8,0,0"/>
-                          <TextBlock Text="Вырастает из края экрана" Style="{StaticResource Muted}" FontSize="11.5" Margin="2,1,0,0"/>
+                          <TextBlock Text="贴边" FontSize="13" FontWeight="SemiBold" Margin="2,8,0,0"/>
+                          <TextBlock Text="从屏幕边缘长出" Style="{StaticResource Muted}" FontSize="11.5" Margin="2,1,0,0"/>
                         </StackPanel>
                       </Border>
                       <Border x:Name="StyleFloating" Tag="float" CornerRadius="16" BorderThickness="2" Padding="8" Margin="5,0,0,0"
@@ -444,8 +444,8 @@
                             </Border.Background>
                             <Border Width="72" Height="17" Background="Black" CornerRadius="8.5" VerticalAlignment="Top" Margin="0,6,0,0"/>
                           </Border>
-                          <TextBlock Text="Плавающий" FontSize="13" FontWeight="SemiBold" Margin="2,8,0,0"/>
-                          <TextBlock Text="Пилюля чуть ниже края" Style="{StaticResource Muted}" FontSize="11.5" Margin="2,1,0,0"/>
+                          <TextBlock Text="悬浮" FontSize="13" FontWeight="SemiBold" Margin="2,8,0,0"/>
+                          <TextBlock Text="胶囊略低于屏幕边缘" Style="{StaticResource Muted}" FontSize="11.5" Margin="2,1,0,0"/>
                         </StackPanel>
                       </Border>
                     </UniformGrid>
@@ -454,11 +454,11 @@
 
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
                   <StackPanel>
-                    <CheckBox x:Name="DarkSwitch" Style="{StaticResource Switch}" Click="DarkSwitch_Click" Content="Тёмная тема"/>
+                    <CheckBox x:Name="DarkSwitch" Style="{StaticResource Switch}" Click="DarkSwitch_Click" Content="深色主题"/>
                     <v:Scrubber x:Name="ScaleSlider" Minimum="80" Maximum="130" Step="5" Margin="0,0,0,8" ValueChanged="ScaleSlider_ValueChanged"/>
-                    <CheckBox x:Name="GlassSwitch" Style="{StaticResource Switch}" Click="Glass_Click" Content="Матовое стекло"/>
+                    <CheckBox x:Name="GlassSwitch" Style="{StaticResource Switch}" Click="Glass_Click" Content="磨砂玻璃"/>
                     <DockPanel x:Name="TintRow" Margin="0,4,0,4">
-                      <TextBlock Text="Тон стекла" FontSize="13" VerticalAlignment="Center"/>
+                      <TextBlock Text="玻璃色调" FontSize="13" VerticalAlignment="Center"/>
                       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="12" Content="&#xE738;" Click="TintMinus_Click"/>
                         <TextBlock x:Name="TintLabel" Width="46" TextAlignment="Center" FontSize="13" VerticalAlignment="Center"/>
@@ -466,39 +466,39 @@
                       </StackPanel>
                     </DockPanel>
                     <v:Scrubber x:Name="LiquidTintSlider" Minimum="0" Maximum="100" Step="5" Margin="0,4,0,8" ValueChanged="LiquidTint_ValueChanged"/>
-                    <CheckBox x:Name="FadeSwitch" Style="{StaticResource Switch}" Click="Fade_Click" Content="Прозрачный низ"/>
+                    <CheckBox x:Name="FadeSwitch" Style="{StaticResource Switch}" Click="Fade_Click" Content="底部透明"/>
                   </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
                   <StackPanel>
-                    <TextBlock Style="{StaticResource Caption}" Text="ПЕРЕЛИВАНИЕ В ПОКОЕ"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="静息流光"/>
                     <WrapPanel x:Name="AuraChips" Margin="0,10,0,0"/>
                   </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
                   <StackPanel>
-                    <CheckBox x:Name="BounceSwitch" Style="{StaticResource Switch}" Click="Bounce_Click" Content="Пружинка"/>
+                    <CheckBox x:Name="BounceSwitch" Style="{StaticResource Switch}" Click="Bounce_Click" Content="弹簧"/>
                     <DockPanel Margin="0,6,0,6">
-                      <TextBlock Text="Скорость анимации" FontSize="13" VerticalAlignment="Center"/>
+                      <TextBlock Text="动画速度" FontSize="13" VerticalAlignment="Center"/>
                       <Border Background="{DynamicResource TileBg}" CornerRadius="13" Padding="2" HorizontalAlignment="Right">
                         <StackPanel Orientation="Horizontal">
-                          <RadioButton x:Name="SpeedNormal" Style="{StaticResource Segment}" GroupName="Speed" Content="Обычная" Checked="Speed_Checked"/>
-                          <RadioButton x:Name="SpeedFast" Style="{StaticResource Segment}" GroupName="Speed" Content="Быстрая" Checked="Speed_Checked"/>
+                          <RadioButton x:Name="SpeedNormal" Style="{StaticResource Segment}" GroupName="Speed" Content="普通" Checked="Speed_Checked"/>
+                          <RadioButton x:Name="SpeedFast" Style="{StaticResource Segment}" GroupName="Speed" Content="快速" Checked="Speed_Checked"/>
                         </StackPanel>
                       </Border>
                     </DockPanel>
                     <DockPanel Margin="0,0,0,6">
-                      <TextBlock Text="Иконки страниц" FontSize="13" VerticalAlignment="Center"/>
+                      <TextBlock Text="页签图标" FontSize="13" VerticalAlignment="Center"/>
                       <Border Background="{DynamicResource TileBg}" CornerRadius="13" Padding="2" HorizontalAlignment="Right">
                         <StackPanel Orientation="Horizontal">
-                          <RadioButton x:Name="IconsHover" Style="{StaticResource Segment}" GroupName="Icons" Content="При наведении" Checked="Icons_Checked"/>
-                          <RadioButton x:Name="IconsAlways" Style="{StaticResource Segment}" GroupName="Icons" Content="Всегда" Checked="Icons_Checked"/>
+                          <RadioButton x:Name="IconsHover" Style="{StaticResource Segment}" GroupName="Icons" Content="悬停时" Checked="Icons_Checked"/>
+                          <RadioButton x:Name="IconsAlways" Style="{StaticResource Segment}" GroupName="Icons" Content="始终" Checked="Icons_Checked"/>
                         </StackPanel>
                       </Border>
                     </DockPanel>
-                    <CheckBox x:Name="LiquidSwitch" Style="{StaticResource Switch}" Click="Liquid_Click" Content="Живые волны"/>
+                    <CheckBox x:Name="LiquidSwitch" Style="{StaticResource Switch}" Click="Liquid_Click" Content="流动波纹"/>
 
                     <v:Scrubber x:Name="LiquidSlider" Minimum="10" Maximum="100" Step="1" Margin="0,0,0,6" Visibility="Collapsed"
                                 ValueChanged="LiquidSlider_ValueChanged"/>
@@ -508,26 +508,16 @@
 
                 <Border Style="{StaticResource Tile}">
                   <StackPanel>
-                    <TextBlock Style="{StaticResource Caption}" Text="ЦВЕТ ОСТРОВА"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="岛体颜色"/>
                     <WrapPanel x:Name="SwatchPanel" Margin="0,10,0,0"/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                       <TextBox x:Name="ColorBox" Style="{StaticResource SoftBox}" Width="110" Height="30" KeyDown="ColorBox_KeyDown"/>
-                      <Button Style="{StaticResource ToolChip}" Content="Применить" Margin="8,0,0,0" Click="ColorApply_Click"/>
+                      <Button Style="{StaticResource ToolChip}" Content="应用" Margin="8,0,0,0" Click="ColorApply_Click"/>
                     </StackPanel>
                   </StackPanel>
                 </Border>
                   </StackPanel>
-<StackPanel Tag="角色">
-                    <TextBlock Style="{StaticResource Caption}" Text="角色" Margin="4,0,0,6"/>
-                <Border Style="{StaticResource Tile}">
-                  <WrapPanel x:Name="CharacterGallery"/>
-                </Border>
-                <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
-                  <StackPanel>
-                    <CheckBox x:Name="HandDrawnSwitch" Style="{StaticResource Switch}" Click="HandDrawn_Click" Content="Нарисовано от руки (покадрово)"/>
-                  </StackPanel>
-                </Border>
-                  </StackPanel>
+
 <StackPanel>
                   </StackPanel>
 <StackPanel Tag="行为">
@@ -546,22 +536,22 @@
                         </ComboBox.ItemTemplate>
                       </ComboBox>
                       <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Остров наверху" FontSize="13.5"/>
+                        <TextBlock Text="岛置顶" FontSize="13.5"/>
                         <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"
                                    Text="收起后是顶部细条；来通知或鼠标掠过细条就回来。选「几分钟」的，到点即使有未读也会收起，通知仍留在通知页。"/>
                       </StackPanel>
                     </DockPanel>
-                    <CheckBox x:Name="HoverSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Раскрывать при наведении"/>
-                    <CheckBox x:Name="YieldSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Уступать курсору"/>
+                    <CheckBox x:Name="HoverSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="悬停展开"/>
+                    <CheckBox x:Name="YieldSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="让位给鼠标"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6" Text="光标快速掠过时岛体会让开，停留或贴住屏幕顶边就回来。"/>
-                    <CheckBox x:Name="PlacePerAppSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Своё место для каждой программы"/>
+                    <CheckBox x:Name="PlacePerAppSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="每个程序记住自己的位置"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6" Text="在某个程序前面拖动岛体，它会记住这个位置。"/>
                     <!-- the island keeps its own clipboard list: Windows' Win+V history has no API to read it -->
                     <CheckBox x:Name="ClipHistorySwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="记住复制过的内容（重启后仍在）"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6" Text="剪贴板历史存在本机（最多 50 条），关掉即清除。密码管理器标记为“不记录”的内容始终不保存。"/>
                     <Button x:Name="ClipHistoryClear" Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,5"
                             FontSize="11.5" Click="ClipHistoryClear_Click" ToolTip="删除本机上保存的剪贴板历史"/>
-                    <CheckBox x:Name="SmartSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Умный остров"/>
+                    <CheckBox x:Name="SmartSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="智能岛"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6" Text="按当前场景自动切换，打字时不会被误触。"/>
                     <!-- where the notes and the meetings are written: chosen here, not in a file no one opens -->
                     <TextBlock x:Name="FoldersTitle" FontSize="13.5" Margin="0,6,0,6" Text="保存位置"/>
@@ -582,29 +572,29 @@
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
                                Text="速记按天写一个 Markdown 文件（空的当天文件不会生成）；会议每次一个文件夹，里面是 MP3 与笔记。"/>
                     <Button Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6" Margin="0,0,0,10"
-                            Content="Забыть привычки" Click="ResetHabits_Click"/>
-                    <CheckBox x:Name="LockSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Закрепить на месте (не перетаскивать)"/>
-                    <CheckBox x:Name="MonitorSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Переходить на монитор, где сейчас курсор"/>
-                    <CheckBox x:Name="FullscreenSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Прятать в играх и полноэкранном режиме"/>
-                    <TextBlock Text="Прятать остров поверх программ" FontSize="13.5" Margin="0,6,0,6"/>
+                            Content="忘记习惯" Click="ResetHabits_Click"/>
+                    <CheckBox x:Name="LockSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="固定位置（不可拖动）"/>
+                    <CheckBox x:Name="MonitorSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="跟随鼠标所在显示器"/>
+                    <CheckBox x:Name="FullscreenSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="游戏与全屏时隐藏"/>
+                    <TextBlock Text="在全屏程序上隐藏岛" FontSize="13.5" Margin="0,6,0,6"/>
                     <WrapPanel x:Name="HideAppChips"/>
                     <TextBlock x:Name="HideAppsEmpty" Style="{StaticResource Muted}" TextWrapping="Wrap" Text="例如游戏或会议软件。" Margin="0,0,0,6"/>
                     <DockPanel Margin="0,0,0,6">
-                      <Button DockPanel.Dock="Right" Style="{StaticResource GhostPill}" Padding="12,6" Margin="8,0,0,0" Content="Добавить" Click="HideAppAdd_Click"/>
-                      <ComboBox x:Name="HideAppPicker" Style="{StaticResource SoftCombo}" ToolTip="Программы, запущенные сейчас"/>
+                      <Button DockPanel.Dock="Right" Style="{StaticResource GhostPill}" Padding="12,6" Margin="8,0,0,0" Content="添加" Click="HideAppAdd_Click"/>
+                      <ComboBox x:Name="HideAppPicker" Style="{StaticResource SoftCombo}" ToolTip="当前运行的程序"/>
                     </DockPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                      <TextBlock Text="Или выберите на диске:" Style="{StaticResource Muted}" FontSize="13" VerticalAlignment="Center" Margin="2,0,8,0"/>
-                      <Button Style="{StaticResource GhostPill}" Padding="12,5" Margin="0,0,6,0" Content="Программа…" Click="HideAppProgram_Click"
-                              ToolTip="Любой .exe — даже если программа сейчас не запущена"/>
-                      <Button Style="{StaticResource GhostPill}" Padding="12,5" Content="Папка…" Click="HideAppFolder_Click"
-                              ToolTip="Всё, что запускается из этой папки (например, папка с игрой)"/>
+                      <TextBlock Text="或从磁盘选择：" Style="{StaticResource Muted}" FontSize="13" VerticalAlignment="Center" Margin="2,0,8,0"/>
+                      <Button Style="{StaticResource GhostPill}" Padding="12,5" Margin="0,0,6,0" Content="程序…" Click="HideAppProgram_Click"
+                              ToolTip="任意 .exe——即使程序没在运行"/>
+                      <Button Style="{StaticResource GhostPill}" Padding="12,5" Content="文件夹…" Click="HideAppFolder_Click"
+                              ToolTip="此文件夹里启动的一切（比如游戏文件夹）"/>
                     </StackPanel>
                     <Button Style="{StaticResource AccentPill}" HorizontalAlignment="Left" Padding="14,7"
-                            Click="ResetPosition_Click" ToolTip="Поставить остров ровно по центру вверху экрана">
+                            Click="ResetPosition_Click" ToolTip="把岛放到屏幕顶部正中">
                       <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE8E3;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock Text="Выровнять по центру" VerticalAlignment="Center"/>
+                        <TextBlock Text="居中" VerticalAlignment="Center"/>
                       </StackPanel>
                     </Button>
                   </StackPanel>
@@ -613,11 +603,11 @@
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
                   <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" Text="显示与通知" Margin="0,0,0,8"/>
-                    <CheckBox x:Name="CapsSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Показывать Caps Lock"/>
-                    <CheckBox x:Name="LayoutSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Показывать смену раскладки"/>
-                    <CheckBox x:Name="LevelsSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Показывать громкость и яркость рядом с островом"/>
-                    <CheckBox x:Name="ProgressSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Копирование, распаковка и другие долгие задачи — на острове"/>
-                    <CheckBox x:Name="CaptureSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Скрывать остров на скриншотах и демонстрации экрана"/>
+                    <CheckBox x:Name="CapsSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="显示 Caps Lock"/>
+                    <CheckBox x:Name="LayoutSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="显示输入法切换"/>
+                    <CheckBox x:Name="LevelsSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="在岛旁显示音量与亮度"/>
+                    <CheckBox x:Name="ProgressSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="复制、解压等长任务显示在岛上"/>
+                    <CheckBox x:Name="CaptureSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="截图与录屏演示时隐藏"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,8" Text="关闭后录屏和截图里不会出现岛体。"/>
                     <CheckBox x:Name="NotifySwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="在岛上显示应用通知"/>
                     <TextBlock x:Name="NotifyHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,8" Visibility="Collapsed"/>
@@ -640,14 +630,14 @@
                         </ComboBox.ItemTemplate>
                       </ComboBox>
                       <StackPanel VerticalAlignment="Top" Margin="0,1,0,0">
-                        <TextBlock Text="Язык интерфейса" FontSize="13.5"/>
+                        <TextBlock Text="界面语言" FontSize="13.5"/>
                         <TextBlock x:Name="LanguageSub" Text="Language" Style="{StaticResource Muted}" Margin="0,2,0,0"/>
                       </StackPanel>
                     </DockPanel>
-                    <CheckBox x:Name="AutostartSwitch" Style="{StaticResource Switch}" Click="Autostart_Click" Content="Запускать вместе с Windows"/>
-                    <CheckBox x:Name="LiteSwitch" Style="{StaticResource Switch}" Click="Lite_Click" ToolTip="Без стекла, свечения и эффектов: заметно меньше нагрузка" Content="Облегчённая графика для слабых ПК"/>
+                    <CheckBox x:Name="AutostartSwitch" Style="{StaticResource Switch}" Click="Autostart_Click" Content="开机自启"/>
+                    <CheckBox x:Name="LiteSwitch" Style="{StaticResource Switch}" Click="Lite_Click" ToolTip="无玻璃、发光与特效：明显更省资源" Content="低配电脑轻量图形"/>
                     <v:CopyButton x:Name="PerfReportButton" Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6"
-                            Click="CopyPerfReport_Click" ToolTip="Если остров дёргается — отправьте этот отчёт разработчику"/>
+                            Click="CopyPerfReport_Click" ToolTip="如果岛体卡顿，请把此报告发给开发者"/>
                   </StackPanel>
                 </Border>
                   </StackPanel>
@@ -655,14 +645,14 @@
                     <TextBlock Style="{StaticResource Caption}" Text="快捷键" Margin="4,0,0,6"/>
                     <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
                       <StackPanel>
-                        <TextBlock Style="{StaticResource Caption}" Text="Горячие клавиши" Margin="0,0,0,4"/>
+                        <TextBlock Style="{StaticResource Caption}" Text="快捷键" Margin="0,0,0,4"/>
                         <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10"
                                    Text="每个快捷键只有两种状态：有（框里显示按键）或无。点框后按下组合键即设置；点 × 即关闭。需配合 Ctrl / Alt / Win。冲突或占用会在框下方提示。"/>
                         <StackPanel x:Name="HotkeyRows"/>
                       </StackPanel>
                     </Border>
                     <Button Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6"
-                            Content="Восстановить по умолчанию" Click="ResetHotkeys_Click"/>
+                            Content="恢复默认" Click="ResetHotkeys_Click"/>
                   </StackPanel>
 <StackPanel Tag="布局">
                     <TextBlock Style="{StaticResource Caption}" Text="布局" Margin="4,0,0,6"/>

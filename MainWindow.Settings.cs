@@ -110,56 +110,8 @@ public partial class MainWindow
 
         BuildLayoutPage();
         ApplyTabLayout();
-        BuildCharacterGallery();
         BuildAuraChips();
         RefreshSettingsPage();
-    }
-
-    private void BuildCharacterGallery()
-    {
-        foreach (var (id, name) in Views.CharacterView.All)
-        {
-            var preview = new Views.CharacterView { Placeholder = true, Kind = id, LayoutTransform = new ScaleTransform(1.5, 1.5), HorizontalAlignment = HorizontalAlignment.Center };
-            _previewCharacters.Add(preview);
-            var stack = new StackPanel();
-            stack.Children.Add(new Border { Height = 40, Child = preview });
-            stack.Children.Add(new TextBlock { Text = name, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) });
-
-            var card = new Border
-            {
-                Width = 126, Padding = new Thickness(6, 8, 6, 8), Margin = new Thickness(0, 0, 8, 8),
-                CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(1.5), Cursor = Cursors.Hand, Child = stack, Tag = id,
-            };
-            card.SetResourceReference(Border.BackgroundProperty, "ChipBg");
-            card.MouseLeftButtonUp += (_, _) =>
-            {
-                if (_justDragged) return;
-                _settings.Character = id;
-                _settings.Save();
-                Character.Kind = id;
-                preview.Cheer();
-                SetupAura();
-                HighlightCharacter();
-            };
-            CharacterGallery.Children.Add(card);
-        }
-        HighlightCharacter();
-    }
-
-    private void HighlightCharacter()
-    {
-        foreach (Border card in CharacterGallery.Children)
-        {
-            if ((string)card.Tag == _settings.Character) card.SetResourceReference(Border.BorderBrushProperty, "Accent");
-            else card.BorderBrush = Brushes.Transparent;
-        }
-    }
-
-
-    private void HandDrawn_Click(object sender, RoutedEventArgs e)
-    {
-        _settings.HandDrawn = HandDrawnSwitch.IsChecked == true;
-        _settings.Save();
     }
 
 
@@ -174,7 +126,6 @@ public partial class MainWindow
         LiquidSlider.Visibility = _settings.LiquidWaves ? Visibility.Visible : Visibility.Collapsed;
         RefreshLookControls();
 
-        HandDrawnSwitch.IsChecked = _settings.HandDrawn;
         LockSwitch.IsChecked = _settings.LockPosition;
         SmartSwitch.IsChecked = _settings.SmartIsland;
         ClipHistorySwitch.IsChecked = _settings.ClipHistory;
