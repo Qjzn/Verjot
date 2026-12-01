@@ -11,8 +11,9 @@ namespace DynamicIsland.Services;
 /// </summary>
 public sealed class CursorYield
 {
-    /// <summary>Entering faster than this (px/s, over the last ~60 ms) is passing by.</summary>
-    public const double FastPxPerSec = 1200;
+    /// <summary>Entering faster than this (px/s, over the last ~60 ms) is passing by. A deliberate
+    /// throw — the desktop flick of a fast hand — reaches 3–4x this; a normal approach does not.</summary>
+    public const double FastPxPerSec = 2600;
     /// <summary>Resting this long (moving less than <see cref="StillPx"/>) brings the island back.</summary>
     public const int DwellMs = 200;
     public const double StillPx = 5;

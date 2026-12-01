@@ -35,6 +35,9 @@ public sealed class RubberStack : StackPanel
     private bool _placed, _ticking, _pressed, _dragging;
     private bool _pressOnTab;   // the press landed on a button, not on the strip's own background
     private double _pressAt, _lastAt, _dir;
+    private ToggleButton? _pressButton;   // the button the press started on
+    private System.Diagnostics.Stopwatch _pressClock = System.Diagnostics.Stopwatch.StartNew();
+    private long _pressMs;
     private TimeSpan _lastFrame;
     private readonly SolidColorBrush _fill = new();
     private readonly LinearGradientBrush _rim = new() { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
@@ -165,6 +168,10 @@ public sealed class RubberStack : StackPanel
         x < min ? min - (1 - 1 / ((min - x) * .55 / d + 1)) * d :
         x > max ? max + (1 - 1 / ((x - max) * .55 / d + 1)) * d : x;
 
+    /// <summary>The visible button nearest a point on the strip.</summary>
+    private ToggleButton? Nearest(double at) =>
+        Stops().OrderBy(x => Math.Abs(x.Center - at)).FirstOrDefault().Button;
+
     private List<(ToggleButton Button, double Center)> Stops() =>
         Children.OfType<ToggleButton>().Where(t => t.IsVisible).Select(t => (t, BoundsOf(t))).Where(x => !x.Item2.IsEmpty)
                 .Select(x => (x.t, Center(x.Item2))).OrderBy(x => x.Item2).ToList();
@@ -174,7 +181,9 @@ public sealed class RubberStack : StackPanel
         base.OnPreviewMouseLeftButtonDown(e);
         _pressed = true; _dragging = false;
         _pressAt = _lastAt = Along(e); _dir = 0;
-        _pressOnTab = ButtonAt(e.OriginalSource as DependencyObject) != null;
+        _pressMs = _pressClock.ElapsedMilliseconds;
+        _pressButton = ButtonAt(e.OriginalSource as DependencyObject);
+        _pressOnTab = _pressButton != null;
     }
 
     /// <summary>The button the press started on, if it did (walking up from the icon or the label).</summary>
@@ -211,7 +220,22 @@ public sealed class RubberStack : StackPanel
     {
         base.OnPreviewMouseLeftButtonUp(e);
         _pressed = false;
-        if (_dragging) { e.Handled = true; ReleaseMouseCapture(); return; }
+        if (_dragging)
+        {
+            e.Handled = true;
+            ReleaseMouseCapture();
+            // a hand that slipped, not a drag: a short press that moved a little lands on the button
+            // it started on, never on a neighbour the pill happened to pass
+            if (Math.Abs(_pressAt - _lastAt) < 14 && _pressClock.ElapsedMilliseconds - _pressMs < 400)
+            {
+                _dragging = false;
+                var near = Nearest(_pressAt);
+                if (near != null && near.IsChecked != true) near.IsChecked = true;
+                Retarget(snap: false);
+                return;
+            }
+            return;
+        }
         if (_pressOnTab) return;   // the button under the press takes the click itself
         // the press landed between two tabs (the strip moves while a page changes): the nearest one was meant
         var stops = Stops();
@@ -227,6 +251,14 @@ public sealed class RubberStack : StackPanel
         base.OnLostMouseCapture(e);
         if (!_dragging) return;
         _dragging = false; _pressed = false;
+        // the same wobble rule when the capture is lost some other way (alt-tab mid-press…)
+        if (Math.Abs(_pressAt - _lastAt) < 14 && _pressClock.ElapsedMilliseconds - _pressMs < 400)
+        {
+            var near = Nearest(_pressAt);
+            if (near != null && near.IsChecked != true) near.IsChecked = true;
+            Retarget(snap: false);
+            return;
+        }
         var stops = Stops();
         if (stops.Count == 0) return;
         // lands on the nearest button, a little further the way it was thrown
