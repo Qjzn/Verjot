@@ -100,6 +100,7 @@ public partial class MainWindow
             if (!_resting) return;   // something woke it mid-fade
             Island.Visibility = Visibility.Hidden;
         });
+        TrimWorkingSet();   // folded away: give the pages of memory back to Windows
     }
 
     /// <summary>The bar was touched (or something needs the island): the pill comes back.</summary>

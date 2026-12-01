@@ -368,7 +368,7 @@ public partial class MainWindow
     /// <summary>Where donations go; the button stays hidden while this is empty.</summary>
     private const string DonateUrl = "";
 
-    private void Donate_Click(object sender, RoutedEventArgs e) { if (DonateUrl.Length > 0) SafeShell.OpenUrl(DonateUrl); }
+
 
     private void LiquidSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {

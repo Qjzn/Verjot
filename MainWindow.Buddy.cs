@@ -14,8 +14,7 @@ public partial class MainWindow
 {
     private DateTime _menuTypedAt;
 
-    private Views.CharacterMood? MenuBuddyMood() =>
-        DateTime.Now - _menuTypedAt < TimeSpan.FromMilliseconds(700) ? Views.CharacterMood.Typing : null;
+
 
     private void InitBuddyReactions()
     {

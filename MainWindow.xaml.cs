@@ -142,6 +142,12 @@ public partial class MainWindow : Window
 
     private async Task OnLoadedAsync(string[] args)
     {
+        // first run: one standing toast that teaches the three keys a new user needs
+        if (Settings.FirstRun)
+            ShowToast("\uE720", V.T("岛记已就绪", "Atoll is ready"),
+                V.T("Ctrl+Alt+O 打开 · Ctrl+Alt+J 速记 · Ctrl+Alt+L 录音（都可在设置里改）",
+                    "Ctrl+Alt+O open · Ctrl+Alt+J note · Ctrl+Alt+L record (all changeable in settings)"),
+                ms: 15000, keep: true, force: true);
         bool rescued = StartupGuard.PreviousFailed && _settings.LiteGraphics != true;
         if (rescued)
         {

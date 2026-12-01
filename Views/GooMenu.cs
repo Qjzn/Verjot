@@ -278,8 +278,7 @@ public sealed class GooMenu : FrameworkElement
         Picked?.Invoke(i);
     }
 
-    /// <summary>Tests (no mouse is moved): open, pick, and where everything is.</summary>
-    internal void TestPick(int i) => _ = Pick(i);
+
     internal (bool Open, double Turn, double Width, double FarthestBubble, bool Moving) TestState =>
         (_open, _turn.X, _width.X, _bubbles.Max(b => Math.Sqrt(b.X.X * b.X.X + b.Y.X * b.Y.X)), _ticking);
 

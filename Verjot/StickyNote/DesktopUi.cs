@@ -24,14 +24,7 @@ internal static class VerjotUi {
     internal static Color Hover { get { return SystemInformation.HighContrast ? SystemColors.Highlight : Color.FromArgb(238, 245, 253); } }
     internal static Color Pressed { get { return SystemInformation.HighContrast ? SystemColors.Highlight : Color.FromArgb(221, 234, 249); } }
     internal static Color Border { get { return SystemInformation.HighContrast ? SystemColors.WindowFrame : Color.FromArgb(218, 226, 235); } }
-    internal static void StyleButton(Button button, bool primary) {
-        button.FlatStyle = FlatStyle.Flat; button.FlatAppearance.BorderSize = 1;
-        button.FlatAppearance.BorderColor = primary ? Accent : Border;
-        button.BackColor = primary ? Accent : Surface;
-        button.ForeColor = primary ? SystemColors.HighlightText : Ink;
-        button.FlatAppearance.MouseOverBackColor = SystemInformation.HighContrast ? SystemColors.Highlight : primary ? Color.FromArgb(31, 85, 143) : Hover;
-        button.MinimumSize = new Size(76, 28); button.Cursor = Cursors.Hand;
-    }
+
     internal static void ToolBackground(Graphics graphics, Rectangle bounds, Color background, Color highlight, float amount, int dpi) {
         // Owner-drawn list rows share a surface. Clear only this component's
         // bounds, so an incremental hover repaint cannot erase its neighbours.

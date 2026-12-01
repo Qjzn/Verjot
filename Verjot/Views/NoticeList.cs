@@ -356,14 +356,7 @@ public sealed class NoticeList : StackPanel
         Leave(row, 1);
     }
 
-    private void ToggleText(Row row)
-    {
-        row.Open = !row.Open;
-        row.Body.MaxHeight = row.Open ? 4000 : 57;
-        row.Body.TextTrimming = row.Open ? TextTrimming.None : TextTrimming.CharacterEllipsis;
-        Measure(row);
-        Start();
-    }
+
 
     private void Release(Row row, FrameworkElement face)
     {

@@ -609,18 +609,6 @@ public partial class MainWindow
         UpdateAuraVisibility();
     }
 
-    private bool _auraThinking;
-
-    /// <summary>While Claude Code waits for you, its orange light breathes faster.</summary>
-    private void UpdateAuraMood(bool thinking)
-    {
-        if (_settings.Character is not ("claude" or "clawd") || !_settings.ClaudeGlow || thinking == _auraThinking) return;
-        _auraThinking = thinking;
-        AuraFill.BeginAnimation(OpacityProperty, Slow(new DoubleAnimation(thinking ? 0.5 : 0.45, thinking ? 1 : 0.9, TimeSpan.FromSeconds(thinking ? 0.8 : 3))
-        {
-            AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-        }));
-    }
 
     /// <summary>
     /// Endless animations make WPF redraw the whole window at 60 fps for as long as they run. A soft,

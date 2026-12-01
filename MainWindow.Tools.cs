@@ -74,7 +74,7 @@ public partial class MainWindow
     private static ClipItem? ToItem(ClipEntry e) => e.Kind switch
     {
         "image" => ClipboardStore.LoadImage(e.Image) is { } picture
-            ? new ClipItem(null, Downscale(picture, 800), null, e.At, e.Image) : null,
+            ? new ClipItem(null, Downscale(picture, 480), null, e.At, e.Image) : null,
         "files" => e.Files.Length > 0 ? new ClipItem(null, null, e.Files, e.At) : null,
         _ => string.IsNullOrWhiteSpace(e.Text) ? null : new ClipItem(e.Text, null, null, e.At),
     };
@@ -168,7 +168,7 @@ public partial class MainWindow
                         // the full picture goes to the store (clicking the clip puts it back whole);
                         // the list shows a preview so a wide screenshot does not eat the page
                         string file = _settings.ClipHistory ? ClipboardStore.SaveImage(full) : "";
-                        item = new ClipItem(null, Downscale(full, 800), null, DateTime.Now, Path.GetFileName(file));
+                        item = new ClipItem(null, Downscale(full, 480), null, DateTime.Now, Path.GetFileName(file));
                     }
                 }
                 if (item == null && !string.IsNullOrWhiteSpace(text) && text.Length < 200_000)
@@ -181,7 +181,7 @@ public partial class MainWindow
                     if (full != null)
                     {
                         string file = _settings.ClipHistory ? ClipboardStore.SaveImage(full) : "";
-                        item = new ClipItem(null, Downscale(full, 800), null, DateTime.Now, Path.GetFileName(file));
+                        item = new ClipItem(null, Downscale(full, 480), null, DateTime.Now, Path.GetFileName(file));
                     }
                 }
                 if (item == null && Clipboard.ContainsFileDropList())

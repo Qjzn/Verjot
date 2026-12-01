@@ -267,11 +267,7 @@ internal sealed class NativeNoteDocument : IDisposable {
         } catch { snapshot.Dispose(); throw; }
         finally { if (document != IntPtr.Zero) Marshal.Release(document); if (current != IntPtr.Zero) Marshal.Release(current); }
     }
-    internal int[] ObjectPositions() {
-        string raw = RawText(); using (Snapshot snapshot = Objects(raw)) {
-            var result = new int[snapshot.Items.Count]; for (int i = 0; i < result.Length; i++) result[i] = snapshot.Items[i].Cp; return result;
-        }
-    }
+
     internal Rectangle SelectedImageBounds() {
         Check(); int cp = box.SelectionStart;
         if (box.SelectionLength != 1) return Rectangle.Empty;
@@ -556,7 +552,7 @@ internal sealed class NativeNoteDocument : IDisposable {
         if (raw != prepared.NativeText) { loadedTextValid = false; throw new NativeNoteSerializationException("正文载入后未能原样还原，原文件未改动，已停止保存。"); }
         loadedCanonical = Serialize(raw, 0, raw.Length); loadedSource = prepared.Source;
     }
-    internal void ReplaceSelection(string markdown) { ReplaceSelectionPrepared(PrepareSelection(markdown, resolvePreview)); }
+
     internal void InsertText(string text) { ReplaceSelectionPrepared(Prepare(text, null, false, false)); }
     internal void ReplaceSelectionPrepared(NativeNotePrepared prepared) {
         Check(); if (prepared == null || prepared.FullDocument) throw new ArgumentException("Selection preparation required", "prepared");
