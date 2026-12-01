@@ -12,7 +12,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="StyleB" component={StyleProbe} durationInFrames={60} fps={30} width={1920} height={1080} defaultProps={{ variant: "b" }} />
     <Composition id="StyleC" component={StyleProbe} durationInFrames={60} fps={30} width={1920} height={1080} defaultProps={{ variant: "c" }} />
     <Composition id="Fix1" component={Fix1} durationInFrames={120} fps={30} width={1920} height={1080} />
-    <Composition id="Act1" component={Act1} durationInFrames={255} fps={30} width={1920} height={1080} />
+    <Composition id="Act1" component={Act1} durationInFrames={300} fps={30} width={1920} height={1080} />
     <Composition id="Scene1" component={SceneProbe} durationInFrames={180} fps={30} width={1920} height={1080} />
     <Composition id="StyleD" component={StyleProbe} durationInFrames={60} fps={30} width={1920} height={1080} defaultProps={{ variant: "d" }} />
   </>

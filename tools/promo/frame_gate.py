@@ -24,10 +24,10 @@ def analyse(path: str) -> dict:
     a = np.asarray(im).astype(np.float32) / 255.0
     lum = 0.2126 * a[:, :, 0] + 0.7152 * a[:, :, 1] + 0.0722 * a[:, :, 2]
 
-    # subject: pixels clearly brighter than the frame's dark floor
-    floor = np.percentile(lum, 55)
-    subject = lum > max(0.10, floor + 0.10)
-    subject_cover = float(subject.mean())
+    # subject: anything that departs from the frame's mid-tone field — a black glass product on a
+    # grey wall and white type both count, which is what "the eye lands here" really means.
+    mid = float(np.median(lum))
+    subject = float((np.abs(lum - mid) > 0.13).mean())
 
     dead_dark = float((lum < 0.13).mean())
     tonal_std = float(lum.std() * 255)
@@ -51,7 +51,7 @@ def analyse(path: str) -> dict:
             contrast = (hi + 0.05) / (lo + 0.05)
 
     return dict(
-        subject=subject_cover,
+        subject=subject,
         dead_dark=dead_dark,
         tonal_std=tonal_std,
         text_px=text_px,

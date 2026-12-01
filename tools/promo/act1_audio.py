@@ -11,7 +11,7 @@ import wave
 import numpy as np
 
 SR = 44100
-DUR = 15.0
+DUR = 10.0
 N = int(SR * DUR)
 rng = np.random.default_rng(11)
 mix = np.zeros((N, 2), dtype=np.float64)
@@ -74,12 +74,14 @@ def whoosh(dur=0.9):
 
 
 # ── the cues, on the film's beats (120 BPM → 0.5 s grid)
-add(pop(), 2.40, 0.5)                      # the island lands
-add(bell(1318.5, 1.3, 0.30), 3.10, 0.55)   # notification
-add(pop(620, 300, 0.10), 5.60, 0.28)       # second notification
-add(whoosh(1.0), 7.90, 0.42)               # the cursor sweeps in
-add(bell(987.8, 0.9, 0.20), 11.30, 0.5, -0.2)  # Caps Lock lights
-add(pop(300, 780, 0.22), 13.90, 0.3)       # hand-off lift
+add(click(0.05, 0.25), 2.30, 0.5)
+add(bell(1318.5, 1.3, 0.30), 1.15, 0.5)
+add(pop(820, 360, 0.12), 2.55, 0.5)   # the panel opens
+add(whoosh(1.2), 2.70, 0.34)          # the morph
+add(click(0.04, 0.2), 3.30, 0.5)
+add(click(0.04, 0.2), 3.52, 0.5)
+add(click(0.04, 0.2), 3.74, 0.5)
+add(bell(1046.5, 1.1, 0.16), 5.50, 0.35)
 
 # ── the music bed: the licensed Mixkit take, trimmed to 15 s and ducked under the cues
 bed = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "promo", "public", "audio", "bgm.wav")
@@ -102,7 +104,7 @@ music[: len(m)] = m * 0.34
 
 # duck the music a little around the two bells
 duck = np.ones(N)
-for t0, width in ((3.10, 0.9), (11.30, 0.7)):
+for t0, width in ((1.15, 0.8), (5.50, 0.7)):
     i0, i1 = int(t0 * SR), int((t0 + width) * SR)
     duck[i0:i1] = np.minimum(duck[i0:i1], np.linspace(0.62, 1.0, i1 - i0))
 music *= duck[:, None]
