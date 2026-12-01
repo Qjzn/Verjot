@@ -1,4 +1,4 @@
-"""The 30-second promo soundtrack: an original royalty-free cue in a modern light-electronic
+﻿"""The 30-second promo soundtrack: an original royalty-free cue in a modern light-electronic
 style (96 BPM, C minor), with sound effects placed exactly on the film's beats.
 
 Writes artifacts/film/soundtrack.wav (stereo, 44.1 kHz, 30 s).
@@ -14,7 +14,7 @@ SR = 44100
 DUR = 30.0
 N = int(SR * DUR)
 MOOD = (sys.argv[1] if len(sys.argv) > 1 else "pop").lower()
-BPM = 84.0 if MOOD == "lofi" else 96.0
+BPM = {"lofi": 84.0, "bright": 120.0}.get(MOOD, 96.0)
 BEAT = 60.0 / BPM          # 0.625 s
 BAR = 4 * BEAT             # 2.5 s
 
@@ -129,7 +129,7 @@ for bar in range(1, 11):
     notes = [0, 2, 1, 2, 0, 2, 1, 2]
     for step in range(16):
         semi = SHAPES[deg][notes[step % len(notes)] % 3]
-        f = root * 2 * (2 ** (semi / 12)) * (2 if step % 8 >= 4 else 1)
+        f = root * (4 if MOOD == "bright" else 2) * (2 ** (semi / 12)) * (2 if step % 8 >= 4 else 1)
         dur = BEAT / 4 * 0.9
         s = tone(f, dur, "tri", harmonics=4)
         s *= env(len(s), a=0.004, d=0.09, s=0.0, r=0.02)
@@ -174,7 +174,7 @@ def clap():
 
 K = kick()
 kick_gain = 0.34 if MOOD == "lofi" else 0.55
-hat_gain = 0.09 if MOOD == "lofi" else 0.16
+hat_gain = 0.20 if MOOD == "bright" else 0.09 if MOOD == "lofi" else 0.16
 clap_from = 6 if MOOD == "lofi" else 4
 for bar in range(1, 11):
     for b in range(4):
@@ -269,7 +269,7 @@ mix[-fade_n:] *= np.linspace(1, 0, fade_n)[:, None]
 head_n = int(0.05 * SR)
 mix[:head_n] *= np.linspace(0, 1, head_n)[:, None]
 
-name = "soundtrack-lofi.wav" if MOOD == "lofi" else "soundtrack.wav"
+name = {"lofi": "soundtrack-lofi.wav", "bright": "soundtrack-bright.wav"}.get(MOOD, "soundtrack.wav")
 out = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "artifacts", "film", name)
 os.makedirs(os.path.dirname(out), exist_ok=True)
 pcm = (np.clip(mix, -1, 1) * 32767).astype("<i2")

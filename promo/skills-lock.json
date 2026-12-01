@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "skills": {
+    "remotion-docs": {
+      "source": "remotion-dev/skills",
+      "sourceType": "github",
+      "skillPath": "skills/remotion-docs/SKILL.md",
+      "computedHash": "9e438f3fa3f32d0d7b6a00af60e57c0ec73d7a5269cd18cee81fdf45f9a4a5f3"
+    },
+    "remotion-license": {
+      "source": "remotion-dev/skills",
+      "sourceType": "github",
+      "skillPath": "skills/remotion-license/SKILL.md",
+      "computedHash": "9ad50fb399742473cc62b450e4b9703f31d996dab0861390fd8abccccef0dcfb"
+    }
+  }
+}

@@ -276,6 +276,148 @@ public partial class MainWindow
         catch { return source; }
     }
 
+
+    /// <summary>Test run <c>--run shoot &lt;dir&gt;</c>: the clean product stills for the Remotion film —
+    /// transparent background, 2×, cropped to the painted pixels, with a manifest of sizes.</summary>
+    private async Task ShootRunAsync(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        var log = new List<string>();
+        void Say(string s) { log.Add(s); try { File.WriteAllLines(Path.Combine(dir, "shoot.txt"), log); } catch { } }
+        var manifest = new List<string> { "{" };
+        void Save(string name, BitmapSource? shot)
+        {
+            if (shot == null) { Say(name + ": none"); return; }
+            ScreenGrab.SavePng(shot, Path.Combine(dir, name + ".png"));
+            manifest.Add($"  \"{name}\": {{\"w\": {shot.PixelWidth}, \"h\": {shot.PixelHeight}}},");
+            Say($"{name}: {shot.PixelWidth}x{shot.PixelHeight}");
+        }
+        try
+        {
+            Settings.ReadOnly = true;
+            NoClickOutside = true;
+            _settings.MirrorNotifications = false;
+            _settings.SmartIsland = false;
+            _settings.RestMode = "always";
+            ApplyRestMode();
+            if (_hidden) ShowIsland();
+            _pinnedOpen = true;
+
+            _alerts.Clear(null);
+            _settings.MirrorNotifications = false;   // no live toast while the pill is being shot
+            ToastView.Visibility = Visibility.Collapsed;   // the pill is shot bare: the toast layer would cover it
+            _clips.Clear();
+            _clips.Add(new ClipItem("https://github.com/Qjzn/Verjot/releases/tag/v1.0.0", null, null, DateTime.Now, ""));
+            _clips.Add(new ClipItem(null, null, new[] { @"C://报告//会议纪要.docx", @"C://报告//数据.xlsx" }, DateTime.Now));
+            _clips.Add(new ClipItem("评审结论：交互再顺一点，图片要能直接粘贴", null, null, DateTime.Now, ""));
+            _clips.Insert(0, new ClipItem(null, MakeThumb(480, 300), null, DateTime.Now, "截图.png"));
+            _clips.Insert(0, new ClipItem("下周一定稿：把灵动岛的交互再做顺一点", null, null, DateTime.Now, ""));
+
+            Save("app-wecom", AppLogo(@"C://Users//Admin//AppData//Roaming//Tencent//WXWork//upgrade//WXWork.exe"));
+            Save("app-wechat", AppLogo(@"C://Users//Admin//AppData//Roaming//Tencent//xwechat//update//patch//4.2.1.11//Weixin.exe"));
+            Save("app-chrome", AppLogo(@"C://Program Files//Google//Chrome//Application//chrome.exe"));
+
+            _settings.PillClock = "time";   // the pill shows a real clock in the film, not a counter
+            SetMode(Mode.Compact);
+            await Settle(600);
+            // wait out any toast that was already on screen, so the pill is shot bare
+            for (int i = 0; i < 30 && ToastView.Visibility == Visibility.Visible; i++) await Task.Delay(200);
+            await Settle(900);
+            CompactTime.Text = DateTime.Now.ToString("HH:mm");   // a real clock, not this session's counter
+            await Task.Delay(40);
+            Save("pill", Crop(GrabHi()));
+
+            // the key pills: Caps Lock and the volume level, posed through the app's own overlay
+            CompactTime.Text = DateTime.Now.ToString("HH:mm");
+            ShowKeyPill("", "Caps Lock 已开启", "大小写已切换", System.Windows.Media.Color.FromRgb(0xFF, 0x9F, 0x0A));
+            await Task.Delay(700);
+            Save("pill-caps", Crop(GrabHi()));
+            await Task.Delay(1600);
+            ShowKeyPill("\uE995", "音量", "62%", null, 0.62, "volume");
+            await Task.Delay(700);
+            Save("pill-volume", Crop(GrabHi()));
+            await Task.Delay(1600);
+            _settings.MirrorNotifications = true;
+            _alerts.Add(new Notice { Id = 920001, Sender = new Sender { Name = "企业微信", Source = NoticeSource.WeCom, Logo = AppLogo(@"C://Users//Admin//AppData//Roaming//Tencent//WXWork//upgrade//WXWork.exe") }, Title = "产品评审改到 15:30", Body = "张伟：会议室 3F-东", At = DateTime.Now.AddMinutes(-6) });
+            _alerts.Add(new Notice { Id = 920002, Sender = new Sender { Name = "微信", Source = NoticeSource.WeChat, Logo = AppLogo(@"C://Users//Admin//AppData//Roaming//Tencent//xwechat//update//patch//4.2.1.11//Weixin.exe") }, Title = "项目群 · 3 条新消息", Body = "李工 @你 看一下接口文档", At = DateTime.Now.AddMinutes(-14) });
+            _alerts.Add(new Notice { Id = 920003, Sender = new Sender { Name = "Chrome", Logo = AppLogo(@"C://Program Files//Google//Chrome//Application//chrome.exe") }, Title = "下载完成", Body = "Verjot-1.0.0.0.zip · 75.6 MB", At = DateTime.Now.AddMinutes(-23) });
+
+
+            SetMode(Mode.Expanded);
+            TabClip.IsChecked = true;
+            await Task.Delay(500);
+            TabNotify.IsChecked = true;
+            await Settle(1500);
+            NotifyStatus.Visibility = Visibility.Collapsed;
+            await Task.Delay(400);
+            Save("notify", Crop(GrabRoot()));
+
+            TabClip.IsChecked = true;
+            await Settle(1500);
+            Save("clip", Crop(GrabRoot()));
+
+            TabMeeting.IsChecked = true;
+            await Settle(1400);
+            MeetState.Text = "录音中";
+            MeetStartButton.Content = "结束";
+            MeetStartButton.Style = (Style)FindResource("DangerPill");
+            MeetRing.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "Danger");
+            MeetWave.Drive(() => ((float)(0.35 + 0.4 * Math.Abs(Math.Sin(Environment.TickCount / 260.0))), 0f));
+            await Settle(1000);
+            Save("meeting", Crop(GrabRoot()));
+            MeetWave.Cease();
+
+            TabClip.IsChecked = true;
+            await Settle(1200);
+            ToggleTheme();
+            await Settle(1500);
+            Save("clip-light", Crop(GrabRoot()));
+            ToggleTheme();
+            await Settle(900);
+
+            SetMode(Mode.Compact);
+            await Settle(800);
+            int k = 0;
+            foreach (int percent in new[] { 18, 57, 93 })
+            {
+                _progress.Demo("Chrome", percent);
+                await Settle(900);
+                Save("progress" + (++k), Crop(GrabRoot()));
+            }
+            _progress.Demo(null, 0);
+
+            EnsureSticky();
+            OpenStickyNote();
+            for (int i = 0; i < 40 && (_sticky == null || !_sticky.EditorReady); i++) await Task.Delay(150);
+            if (_sticky != null && _sticky.EditorReady)
+            {
+                _sticky.FilmSetText("评审要点：\n1. 岛体再轻一点，常驻 70MB 以内\n2. 剪贴板里的图片要能直接粘回去\n3. 会议录完自动归档，文件名带日期\n4. 通知用应用自己的 logo\n");
+                await Task.Delay(900);
+                var card = GrabWindow(_sticky, 1.0);
+                if (card != null)
+                {
+                    try
+                    {
+                        var paper = new CroppedBitmap(card, new Int32Rect(1, 48, Math.Max(1, card.PixelWidth - 2), Math.Max(1, card.PixelHeight - 100)));
+                        paper.Freeze();
+                        card = paper;
+                    }
+                    catch { }
+                }
+                Save("sticky", card);
+                _sticky.Hide();
+            }
+            SetMode(Mode.Compact);
+            await Task.Delay(500);
+            manifest[^1] = manifest[^1].TrimEnd(',');
+            manifest.Add("}");
+            File.WriteAllLines(Path.Combine(dir, "manifest.json"), manifest);
+            Say("done");
+        }
+        catch (Exception ex) { Say("FAILED: " + ex); }
+        finally { File.WriteAllLines(Path.Combine(dir, "shoot.txt"), log); }
+    }
+
     private static string Size(BitmapSource? b) => b == null ? "none" : b.PixelWidth + "x" + b.PixelHeight;
 
     private async Task Settle(int ms)
@@ -285,6 +427,21 @@ public partial class MainWindow
         Island.UpdateLayout();
         await Task.Delay(350);
         Island.UpdateLayout();
+    }
+
+    /// <summary>4× — the pill is shown large in the film, and a 2× still would soften.</summary>
+    private BitmapSource? GrabHi()
+    {
+        try
+        {
+            if (PresentationSource.FromVisual(Island) is System.Windows.Interop.HwndSource src && src.RootVisual is FrameworkElement root)
+            {
+                root.UpdateLayout();
+                return Grab(root, 4.0);
+            }
+        }
+        catch { }
+        return Grab(Island, 4.0);
     }
 
     private BitmapSource? GrabRoot()

@@ -1,0 +1,37 @@
+Downloading from: https://remotion.media/chromium-headless-shell-win-x64-158.0.8127.2.zip?clear
+[90mDownloading Chrome Headless Shell https://www.remotion.dev/chrome-headless-shell[39m
+Getting Headless Shell - 9.6 Mb/131.1 Mb
+Getting Headless Shell - 19.1 Mb/131.1 Mb
+Getting Headless Shell - 28.6 Mb/131.1 Mb
+Getting Headless Shell - 38.2 Mb/131.1 Mb
+Getting Headless Shell - 47.7 Mb/131.1 Mb
+Getting Headless Shell - 57.3 Mb/131.1 Mb
+Getting Headless Shell - 66.8 Mb/131.1 Mb
+Getting Headless Shell - 76.4 Mb/131.1 Mb
+Getting Headless Shell - 85.9 Mb/131.1 Mb
+Getting Headless Shell - 95.5 Mb/131.1 Mb
+Getting Headless Shell - 105 Mb/131.1 Mb
+Getting Headless Shell - 114.6 Mb/131.1 Mb
+Getting Headless Shell - 124.1 Mb/131.1 Mb
+Got Headless Shell
+Bundling 6%
+Bundling 13%
+Bundling 42%
+Bundling 65%
+Bundling 71%
+Bundling 76%
+Bundling 81%
+Bundling 87%
+Bundling 92%
+Bundling 98%
+Bundling 100%
+Copying public dir 17.3 MB
+Copying public dir 22.6 MB
+Getting composition
+[90mComposition          StyleA[39m
+[90mFormat               png[39m
+[90mOutput               out/style-A.png[39m
+Rendered 0/1
+Rendered 0/1
+Rendered 1/1
+[34m○                    out/style-A.png[39m

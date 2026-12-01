@@ -24,3 +24,12 @@ tools/review2/
 # session data
 .workbuddy/
 nul
+
+# promo pipeline
+promo/node_modules/
+promo/out/
+promo/.agents/
+artifacts/
+refs/
+dist/*.mp4
+dist/*.zip

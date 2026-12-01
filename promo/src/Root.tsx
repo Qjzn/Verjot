@@ -1,0 +1,17 @@
+import { Composition } from "remotion";
+import { Promo } from "./Promo";
+import { StyleProbe } from "./StyleProbe";
+import { SceneProbe } from "./SceneProbe";
+import { Act1 } from "./shots/Act1";
+
+export const RemotionRoot: React.FC = () => (
+  <>
+    <Composition id="Promo" component={Promo} durationInFrames={900} fps={30} width={1920} height={1080} />
+    <Composition id="StyleA" component={StyleProbe} durationInFrames={60} fps={30} width={1920} height={1080} defaultProps={{ variant: "a" }} />
+    <Composition id="StyleB" component={StyleProbe} durationInFrames={60} fps={30} width={1920} height={1080} defaultProps={{ variant: "b" }} />
+    <Composition id="StyleC" component={StyleProbe} durationInFrames={60} fps={30} width={1920} height={1080} defaultProps={{ variant: "c" }} />
+    <Composition id="Act1" component={Act1} durationInFrames={450} fps={30} width={1920} height={1080} />
+    <Composition id="Scene1" component={SceneProbe} durationInFrames={180} fps={30} width={1920} height={1080} />
+    <Composition id="StyleD" component={StyleProbe} durationInFrames={60} fps={30} width={1920} height={1080} defaultProps={{ variant: "d" }} />
+  </>
+);
