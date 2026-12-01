@@ -83,6 +83,17 @@ internal sealed class NativeNoteDocument : IDisposable {
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageW")] static extern IntPtr SendLength(IntPtr hwnd, int message, ref GetLength options, IntPtr unused);
 
     sealed class Reference { internal string Markdown; internal int Pixels; internal double Aspect; }
+    /// <summary>
+    /// Set by the window: bytes of a picture → the file it is stored as. A picture pasted into the editor
+    /// without going through the island's own queue has no reference yet; on save it is rescued this way
+    /// instead of refusing to save the note.
+    /// </summary>
+    internal Func<byte[], string>? RescueImage;
+    /// <summary>Tests: simulate a picture whose reference was never registered (a paste that bypassed the queue).</summary>
+    internal void ForgetImageReferencesForTests() {
+        foreach (var pair in retained) Marshal.Release(pair.Key);
+        retained.Clear(); retainedPixels = 0;
+    }
     sealed class ObjectInfo { internal int Cp; internal IntPtr Identity; }
     sealed class Snapshot : IDisposable {
         internal readonly List<ObjectInfo> Items = new List<ObjectInfo>();
@@ -350,6 +361,147 @@ internal sealed class NativeNoteDocument : IDisposable {
         if (retained.Count >= MaxRetained || (long)retainedPixels + pixels > MaxRetainedPreviewPixels) throw new NativeNoteSerializationException("图片撤销缓存已满，请先保存并重新打开速记。");
         Marshal.AddRef(item.Identity); retained.Add(item.Identity, new Reference { Markdown = markdown, Pixels = pixels, Aspect = aspect }); retainedPixels += pixels;
     }
+    /// <summary>
+    /// A picture object the island never inserted (a paste that did not go through the image queue): its pixels
+    /// are exported from the selection's RTF, written into the note's own folder and registered, so the note
+    /// saves normally instead of stopping. Returns false when the picture cannot be read.
+    /// </summary>
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int GetClipboardDataDelegate(IntPtr self, IntPtr reserved, out IntPtr data);
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int GetExtentDelegate(IntPtr self, uint aspect, out int width, out int height);
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int DrawDelegate(IntPtr self, uint aspect, int index, IntPtr aspectInfo, IntPtr targetDevice,
+        IntPtr targetContext, IntPtr drawContext, IntPtr bounds, IntPtr windowBounds, IntPtr continueHook, uint continueWhen);
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Rectl { internal int Left, Top, Right, Bottom; }
+
+    /// <summary>
+    /// A picture object the island never inserted (a paste that did not go through the image queue): the object
+    /// itself offers its picture through IOleObject::GetClipboardData — read it as a bitmap, write it into the
+    /// note's own folder and register it, so the note saves normally instead of stopping.
+    /// </summary>
+    bool Rescue(ObjectInfo item) {
+        if (RescueImage == null) { DynamicIsland.Services.Log.Write("note: rescue: no store callback"); return false; }
+        int selStart = box.SelectionStart, selLength = box.SelectionLength;
+        IntPtr data = IntPtr.Zero;
+        try
+        {
+            int pixelWidth, pixelHeight;
+            {
+                // the object's own extent, in HIMETRIC → pixels at 96 dpi
+                            var getExtent = (GetExtentDelegate)Slot(item.Identity, 15, typeof(GetExtentDelegate));   // IOleObject slot 15
+                            int cx, cy;
+                int hr = getExtent(item.Identity, 1, out cx, out cy);   // DVASPECT_CONTENT
+                if (hr == 0 && cx > 0 && cy > 0)
+                {
+                    pixelWidth = Math.Max(1, (int)Math.Round(cx * 96 / 2540.0));
+                    pixelHeight = Math.Max(1, (int)Math.Round(cy * 96 / 2540.0));
+                }
+                else
+                {
+                    // no extent: fall back to what the editor shows
+                    box.Select(item.Cp, 1);
+                    var bounds = SelectedImageBounds();
+                    pixelWidth = bounds.Width > 0 ? bounds.Width : 600;
+                    pixelHeight = bounds.Height > 0 ? bounds.Height : 400;
+                }
+            }
+            long pixels = (long)pixelWidth * pixelHeight;
+            CheckImageBudgetPublic(pixels);
+
+            // draw the object the way the editor shows it (every static picture object supports this)
+                        Guid viewIid = new Guid("0000010d-0000-0000-C000-000000000046");   // IViewObject
+            IntPtr view = IntPtr.Zero;
+            if (Marshal.QueryInterface(item.Identity, ref viewIid, out view) != 0)
+            {
+                // no view object: fall back to what the editor itself shows — capture the picture as painted
+                if (!CapturePainted(item, pixelWidth, pixelHeight)) return false;
+                return retained.ContainsKey(item.Identity);
+            }
+                        try
+            {
+                var draw = (DrawDelegate)Slot(view, 3, typeof(DrawDelegate));   // IViewObject slot 3
+                var output = new Bitmap(pixelWidth, pixelHeight);
+                try
+                {
+                    using (var graphics = Graphics.FromImage(output))
+                    {
+                        graphics.Clear(Color.White);
+                        IntPtr hdc = graphics.GetHdc();
+                        try
+                        {
+                            var rect = new Rectl { Left = 0, Top = 0, Right = pixelWidth, Bottom = pixelHeight };
+                            IntPtr rectPtr = Marshal.AllocHGlobal(Marshal.SizeOf(rect));
+                            Marshal.StructureToPtr(rect, rectPtr, false);
+                            try
+                            {
+                                int hr = draw(view, 1, -1, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, hdc, rectPtr, rectPtr, IntPtr.Zero, 0);
+                                if (hr != 0) throw new InvalidOperationException("IViewObject::Draw hr=" + hr);
+                            }
+                            finally { Marshal.FreeHGlobal(rectPtr); }
+                        }
+                        finally { graphics.ReleaseHdc(hdc); }
+                    }
+                    using (var stream = new MemoryStream())
+                    {
+                        output.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
+                        string target = RescueImage(stream.ToArray());
+                        Retain(item, "![图片](<" + target + ">)", (int)Math.Min(int.MaxValue, pixels), (double)pixelWidth / pixelHeight);
+                        DynamicIsland.Services.Log.Write("note: rescued a pasted picture -> " + target + " (" + pixelWidth + "x" + pixelHeight + ")");
+                        return retained.ContainsKey(item.Identity);
+                    }
+                }
+                finally { output.Dispose(); }
+            }
+            finally { Marshal.Release(view); }
+        }
+        catch (Exception ex)
+        {
+            DynamicIsland.Services.Log.Write("note: rescue: " + ex);
+            return false;
+        }
+        finally
+        {
+            if (data != IntPtr.Zero) Marshal.Release(data);
+            try { box.Select(selStart, selLength); } catch { }
+        }
+    }
+    /// <summary>The same size guard the image queue applies before a picture is accepted.</summary>
+    void CheckImageBudgetPublic(long pixels)
+    {
+        long used = retainedPixels;
+        if (retained.Count >= MaxRetained || used + pixels > MaxRetainedPreviewPixels)
+            throw new NativeNoteSerializationException("图片撤销缓存已满，请先保存并重新打开速记。");
+        if (pixels > MaxPreviewPixels) throw new NativeNoteSerializationException("图片过大，请使用200万像素以内的图片。");
+    }
+    /// <summary>The last resort: the pixels the editor paints for this object, captured as the note shows them.</summary>
+    bool CapturePainted(ObjectInfo item, int width, int height)
+    {
+        try
+        {
+            box.Select(item.Cp, 1);
+            box.ScrollToCaret();   // the object must be inside the visible area for a capture
+            box.Select(item.Cp, 1);
+            var origin = box.GetPositionFromCharIndex(item.Cp);
+            int w = Math.Min(width + 8, box.ClientSize.Width - origin.X);
+            int h = Math.Min(height + 8, box.ClientSize.Height - origin.Y);
+            if (w < 4 || h < 4) { w = Math.Min(width + 8, box.ClientSize.Width); h = Math.Min(height + 8, box.ClientSize.Height); origin = new Point(0, 0); }
+            var full = new Bitmap(w, h);
+            box.DrawToBitmap(full, new Rectangle(origin.X, origin.Y, w, h));
+            using (var output = new MemoryStream())
+            {
+                full.Save(output, System.Drawing.Imaging.ImageFormat.Png);
+                string target = RescueImage(output.ToArray());
+                Retain(item, "![图片](<" + target + ">)", (int)((long)width * height), (double)width / height);
+                DynamicIsland.Services.Log.Write("note: rescued via editor paint -> " + target);
+                return retained.ContainsKey(item.Identity);
+            }
+        }
+        catch (Exception ex)
+        {
+            DynamicIsland.Services.Log.Write("note: rescue: paint capture: " + ex.GetType().Name + ": " + ex.Message);
+            return false;
+        }
+    }
     internal string Markdown() { string raw = RawText(); string canonical = Serialize(raw, 0, raw.Length); return canonical == loadedCanonical ? loadedSource : canonical; }
     internal string MarkdownSelection(int start, int end) {
         string raw = RawText(); if (start < 0 || end < start || end > raw.Length) throw new ArgumentOutOfRangeException("start"); return Serialize(raw, start, end);
@@ -360,7 +512,9 @@ internal sealed class NativeNoteDocument : IDisposable {
             var tokens = new Dictionary<int, string>();
             foreach (ObjectInfo item in snapshot.Items) {
                 Reference reference;
-                if (!retained.TryGetValue(item.Identity, out reference)) throw new NativeNoteSerializationException("存在未识别的图片，当前内容仍在，已停止保存。可撤销最近操作后重试。");
+                if (!retained.TryGetValue(item.Identity, out reference) && !Rescue(item)) 
+                    throw new NativeNoteSerializationException("存在未识别的图片，当前内容仍在，已停止保存。可撤销最近操作后重试。");
+                retained.TryGetValue(item.Identity, out reference);
                 if (item.Cp < 0 || item.Cp >= raw.Length || raw[item.Cp] != '\ufffc' || tokens.ContainsKey(item.Cp)) throw new NativeNoteSerializationException("图片与正文位置不一致，已停止保存。");
                 tokens.Add(item.Cp, reference.Markdown);
             }

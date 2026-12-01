@@ -12,6 +12,12 @@ namespace VerjotNotes;
 // with their existing controls. No polling or application-wide repaint hook.
 internal static class VerjotUi {
     internal static Color Surface { get { return SystemInformation.HighContrast ? SystemColors.Window : Color.White; } }
+    /// <summary>
+    /// The surface of the note: a cool, very light grey (#F7F8FA), the tone Windows 11's own apps use. One shade
+    /// off white, so the window separates from a white desktop without a warm cast; the whole window — header,
+    /// toolbar and text alike — is this one colour, so it reads as a single surface.
+    /// </summary>
+    internal static Color Paper { get { return SystemInformation.HighContrast ? SystemColors.Window : Color.FromArgb(247, 248, 250); } }
     internal static Color Ink { get { return SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(34, 46, 63); } }
     internal static Color Muted { get { return SystemInformation.HighContrast ? SystemColors.GrayText : Color.FromArgb(85, 101, 123); } }
     internal static Color Accent { get { return SystemInformation.HighContrast ? SystemColors.Highlight : Color.FromArgb(40, 104, 168); } }

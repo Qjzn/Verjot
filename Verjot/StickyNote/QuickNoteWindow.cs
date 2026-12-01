@@ -6,6 +6,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
@@ -233,7 +234,7 @@ internal sealed class QuickNoteTabs : Form {
         tip.OwnerDraw = true; tip.UseAnimation = tip.UseFading = false;
         tip.Popup += delegate(object sender, PopupEventArgs e) { e.ToolTipSize = fileTipSize; };
         tip.Draw += delegate(object sender, DrawToolTipEventArgs e) {
-            e.Graphics.Clear(VerjotUi.Surface);
+            e.Graphics.Clear(VerjotUi.Paper);
             using (var border = new Pen(VerjotUi.Border)) e.Graphics.DrawRectangle(border, 0, 0, e.Bounds.Width - 1, e.Bounds.Height - 1);
             TextRenderer.DrawText(e.Graphics, e.ToolTipText, fileTipFont,
                 new Rectangle(8, 6, Math.Max(1, e.Bounds.Width - 16), Math.Max(1, e.Bounds.Height - 12)), VerjotUi.Ink,
@@ -347,7 +348,7 @@ internal sealed class QuickNoteTabs : Form {
             if (width < 8) continue;
             Rectangle r = new Rectangle(Width - width, i * Row + 2, width + 6, height);
             if (OnRight) r.X = -6;
-            Color color = selected ? VerjotUi.Hover : VerjotUi.Surface;
+            Color color = selected ? VerjotUi.Hover : VerjotUi.Paper;
             using (var path = new System.Drawing.Drawing2D.GraphicsPath()) {
                 int radius = 6 * DeviceDpi / 96;
                 if (OnRight) { path.AddLine(r.Left, r.Top, r.Right - radius, r.Top); path.AddArc(r.Right - radius * 2, r.Top, radius * 2, radius * 2, 270, 90); path.AddArc(r.Right - radius * 2, r.Bottom - radius * 2, radius * 2, radius * 2, 0, 90); path.AddLine(r.Right - radius, r.Bottom, r.Left, r.Bottom); path.CloseFigure(); }
@@ -571,7 +572,7 @@ internal sealed class QuickNoteHeaderButton : Button {
     public QuickNoteHeaderButton() {
         hover = new QuickNoteHoverFeedback(this);
         FlatStyle = FlatStyle.Flat; FlatAppearance.BorderSize = 0;
-        BackColor = VerjotUi.Surface; ForeColor = VerjotUi.Accent;
+        BackColor = VerjotUi.Paper; ForeColor = VerjotUi.Accent;
         TabStop = true; Size = new Size(32, 30); Cursor = Cursors.Hand;
         SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
     }
@@ -623,7 +624,7 @@ internal sealed class QuickNoteFormatButton : Button {
         hover = new QuickNoteHoverFeedback(this);
         FlatStyle = FlatStyle.Flat; FlatAppearance.BorderSize = 0; TabStop = true;
         Size = new Size(34, 30); Margin = new Padding(0, 0, 2, 0);
-        BackColor = VerjotUi.Surface; ForeColor = VerjotUi.Ink; Cursor = Cursors.Hand;
+        BackColor = VerjotUi.Paper; ForeColor = VerjotUi.Ink; Cursor = Cursors.Hand;
         SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
     }
     protected override void OnPaint(PaintEventArgs e) {
@@ -678,7 +679,6 @@ internal sealed class QuickNoteWindow : Form {
     string renameRequested;
     readonly Panel top, body, viewport;
     readonly QuickNoteHeaderButton newButton, hideButton, closeButton;
-    readonly PictureBox brand;
     readonly QuickNoteScrollBar scroll;
     readonly Timer hoverTimer = new Timer { Interval = 250 };
     readonly Timer leaveTimer = new Timer { Interval = 300 };
@@ -691,6 +691,13 @@ internal sealed class QuickNoteWindow : Form {
     NativeNoteDocument previewDocument;
     string requestedFile, hoverFile, previewFile, lastSavedFile;
     string deleteRequested;
+    // "Open at this note": the text to find once today's note is loaded (the island's note rows).
+    int chromeHoldUntil;   // the header stays this long after the window opens
+    string locateText;
+    /// <summary>The day file the text to locate lives in (the island opened a note of an older day).</summary>
+    string locateFile;
+    int locateAttempts;
+    readonly Timer locateTimer = new Timer { Interval = 150 };
     bool createRequested, restoreLast, navigationRestored, previewBusy, previewVisible, previewOnHover = true;
     int previewEpoch;
     bool chromeVisible = true, autoHideNavigation = true, statusShown, statusError;
@@ -712,6 +719,33 @@ internal sealed class QuickNoteWindow : Form {
     readonly System.ComponentModel.Container transientMenus = new System.ComponentModel.Container();
     QuickNoteDocument note;
     internal Exception LastLoadError { get; private set; }
+    /// <summary>Tests: the file on screen, its text, and whether a logo still sits beside the name.</summary>
+    internal string CurrentFile { get { return notePath ?? ""; } }
+    /// <summary>Tests: the editor holds a loaded note and accepts edits.</summary>
+    internal bool EditorReady { get { return note != null && !loadRequested && !reloadRequested && !workerBusy && !editor.ReadOnly && !IsComposing; } }
+    /// <summary>Tests: reproduce a native paste that bypassed the image queue, then serialize it.</summary>
+    internal string RescueTest(byte[] png)
+    {
+        // the real object: the image goes in through the queue (as a normal paste does), and then its
+        // reference is dropped — the exact state a paste that bypassed the queue leaves behind
+        using (var raw = new MemoryStream(png))
+        using (var image = Image.FromStream(raw))
+        using (var snapshot = new Bitmap(image))
+        {
+            Clipboard.SetImage(snapshot);
+            PasteData(Clipboard.GetDataObject());
+        }
+        for (int i = 0; i < 60 && workerBusy; i++) Application.DoEvents();
+        nativeDocument.ForgetImageReferencesForTests();
+        return nativeDocument.Markdown();
+    }
+    internal string EditorText { get { return editor == null ? "" : editor.Text; } }
+    internal bool HasBrandMark { get { return top != null && top.Controls.OfType<PictureBox>().Any(); } }
+    internal Color EditorBackground { get { return editor == null ? Color.Empty : editor.BackColor; } }
+    /// <summary>Tests: the rail of recent notes, when it is on screen.</summary>
+    internal bool RailShown { get { return tabs != null && !tabs.IsDisposed && tabs.Visible; } }
+    internal IntPtr RailHandle { get { return tabs != null && !tabs.IsDisposed ? tabs.Handle : IntPtr.Zero; } }
+    internal Rectangle RailBounds { get { return tabs != null && !tabs.IsDisposed ? tabs.Bounds : Rectangle.Empty; } }
     bool loading, dirty, composing, closeAllowed;
     string newline = Environment.NewLine;
     string failedText, archivedRecovery, archivedRecoverySource, archivedRecoveryText, loadFailureRecoveryPath;
@@ -752,16 +786,15 @@ internal sealed class QuickNoteWindow : Form {
         MaximizeBox = false; MinimizeBox = true; FormBorderStyle = FormBorderStyle.None;
         Padding = new Padding(4); SetStyle(ControlStyles.ResizeRedraw | ControlStyles.OptimizedDoubleBuffer, true);
         ClientSize = new Size(360, 420); MinimumSize = new Size(280, 240);
-        StartPosition = FormStartPosition.Manual; BackColor = VerjotUi.Surface;
+        StartPosition = FormStartPosition.Manual; BackColor = VerjotUi.Paper;
         top = new QuickNoteChromePanel { Dock = DockStyle.Top, Height = 40, BackColor = BackColor };
         dateLabel = new QuickNoteTitle { TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, UseMnemonic = false, ForeColor = Color.FromArgb(36, 59, 83), AccessibleName = "当前便签文件名" };
-        brand = new PictureBox { SizeMode = PictureBoxSizeMode.Zoom, Image = MeetingBrand.LogoBitmap(48), AccessibleName = "Verjot Logo" };
         newButton = new QuickNoteHeaderButton { ActionIcon = "new", AccessibleName = "新建便签", Name = "note-new" };
         pin = new QuickNoteHeaderButton { IsPin = true, Pinned = true, AccessibleName = "取消置顶", Name = "note-pin" };
         hideButton = new QuickNoteHeaderButton { AccessibleName = "最小化", Name = "note-minimize" };
         closeButton = new QuickNoteHeaderButton { ActionIcon = "close", AccessibleName = "保存并关闭便签", Name = "note-close" };
         tips.SetToolTip(newButton, "新建便签 · Ctrl+N"); tips.SetToolTip(pin, "取消置顶"); tips.SetToolTip(hideButton, "最小化"); tips.SetToolTip(closeButton, "保存并关闭便签 · Esc");
-        top.Controls.AddRange(new Control[] { newButton, brand, dateLabel, pin, hideButton, closeButton });
+        top.Controls.AddRange(new Control[] { newButton, dateLabel, pin, hideButton, closeButton });
         titleEditor = new QuickNoteNameBox { Visible = false, MaxLength = 123, BorderStyle = BorderStyle.FixedSingle, AccessibleName = "修改当前便签名称", Name = "note-title-editor" };
         top.Controls.Add(titleEditor);
         VerjotMenu.AttachTextMenu(titleEditor);
@@ -781,10 +814,10 @@ internal sealed class QuickNoteWindow : Form {
         }
         top.Layout += delegate { LayoutHeader(); };
         status = new LinkLabel { Dock = DockStyle.Bottom, Height = 32, Visible = false, Padding = new Padding(14, 0, 12, 0), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, LinkBehavior = LinkBehavior.HoverUnderline, ForeColor = Color.FromArgb(88, 107, 128), LinkColor = VerjotUi.Accent, ActiveLinkColor = Color.FromArgb(40, 104, 168), AccessibleName = "速记保存提示" };
-        editor = new QuickNoteInputBox { BorderStyle = BorderStyle.None, BackColor = BackColor, ForeColor = VerjotUi.Ink, Font = editorFont, AcceptsTab = true, WordWrap = true, ScrollBars = RichTextBoxScrollBars.ForcedVertical, HideSelection = false, AllowDrop = true, AccessibleName = "速记正文", Name = "quick-note-editor", ReadOnly = true };
-        body = new Panel { Dock = DockStyle.Fill, BackColor = BackColor, Padding = new Padding(14, 12, 4, 8) };
-        viewport = new Panel { Dock = DockStyle.Fill, BackColor = BackColor };
-        scroll = new QuickNoteScrollBar { Dock = DockStyle.Right, Width = 10, BackColor = BackColor, Target = editor };
+        editor = new QuickNoteInputBox { BorderStyle = BorderStyle.None, BackColor = VerjotUi.Paper, ForeColor = VerjotUi.Ink, Font = editorFont, AcceptsTab = true, WordWrap = true, ScrollBars = RichTextBoxScrollBars.ForcedVertical, HideSelection = false, AllowDrop = true, AccessibleName = "速记正文", Name = "quick-note-editor", ReadOnly = true };
+        body = new Panel { Dock = DockStyle.Fill, BackColor = VerjotUi.Paper, Padding = new Padding(14, 12, 4, 8) };
+        viewport = new Panel { Dock = DockStyle.Fill, BackColor = VerjotUi.Paper };
+        scroll = new QuickNoteScrollBar { Dock = DockStyle.Right, Width = 10, BackColor = VerjotUi.Paper, Target = editor };
         viewport.Controls.Add(editor); body.Controls.Add(viewport); body.Controls.Add(scroll);
         viewport.Resize += delegate { LayoutEditors(); };
         editor.VScroll += delegate { CancelImageDrag(); scroll.Invalidate(); };
@@ -811,6 +844,9 @@ internal sealed class QuickNoteWindow : Form {
         // Chrome is clipped on leave; the editor's geometry never changes.
         top.Dock = body.Dock = formatBar.Dock = status.Dock = DockStyle.None;
         nativeDocument = new NativeNoteDocument(editor, null);
+        // a picture that entered the editor without the island's queue (a paste the queue never saw)
+        // is exported into the note's own folder on save, instead of stopping the save
+        nativeDocument.RescueImage = bytes => store.StoreImage(bytes);
         editor.ImagePointer = HandleImagePointer;
         editor.PointerMoved = RevealForPointer;
         editor.BeforeInput = delegate { if (previewVisible || hoverFile != null) CancelPreview(); };
@@ -828,7 +864,7 @@ internal sealed class QuickNoteWindow : Form {
         // The verified native prototype uses Windows caption dragging. Keep
         // this path and leave the user's DragFullWindows setting untouched.
         MouseEventHandler drag = delegate(object sender, MouseEventArgs e) { if (e.Button == MouseButtons.Left) { ReleaseCapture(); SendMessage(Handle, 0xa1, new IntPtr(2), IntPtr.Zero); } };
-        top.MouseDown += drag; brand.MouseDown += drag;
+        top.MouseDown += drag;
         Point titlePress = Point.Empty;
         bool titleDragged = false;
         dateLabel.MouseDown += delegate(object sender, MouseEventArgs e) { titlePress = e.Location; titleDragged = false; };
@@ -872,6 +908,7 @@ internal sealed class QuickNoteWindow : Form {
         ResizeEnd += delegate { SaveWindowState(); };
         Shown += delegate { editor.Focus(); };
         ObserveHover(this); LayoutChrome(); LayoutHeader(); LayoutEditors();
+        locateTimer.Tick += delegate { LocateStep(); };
         // Both native RichEdit controls must receive the same monitor-DPI
         // transitions. A late-created overlay can retain the primary monitor's
         // text scale even when WinForms reports the destination DPI correctly.
@@ -909,8 +946,85 @@ internal sealed class QuickNoteWindow : Form {
             minimizeRequested = hideRequested = false;
             if (note == null) LoadLastNote();
             else if (!dirty && !workerBusy) RequestNote(Path.GetFileName(notePath), false);
+            chromeHoldUntil = Environment.TickCount + 2000;
             Show(); Activate(); editor.Focus(); UpdateChromeForPointer(Cursor.Position);
         } catch (Exception error) { if (note == null) editor.ReadOnly = true; SetStatus("无法载入速记：" + error.Message, true); Show(); Activate(); }
+    }
+    /// <summary>
+    /// Open the sticky note and go straight to one note (a row on the island's Notes page): the file that note
+    /// lives in is opened — today's, or a day from weeks ago — the text is found and selected, and the editor
+    /// scrolls it into view. If the text cannot be found (edited meanwhile), the file opens as usual.
+    /// </summary>
+    public void OpenAt(string noteText, string? filePath = null) {
+        if (IsDisposed) return;
+        bool locate = !string.IsNullOrWhiteSpace(noteText);
+        if (!locate && string.IsNullOrWhiteSpace(filePath)) { Toggle(); return; }
+        if (IsComposing) { Toggle(); return; }
+        locateText = locate ? noteText : null; locateAttempts = 0;
+        string today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".md";
+        // the note's own day, not always today: a note from last week opens last week's file
+        string target = filePath is { Length: > 0 } ? Path.GetFileName(filePath) : today;
+        locateFile = target;   // the file we want on screen, whether or not a line is to be found in it
+        if (Visible && !noteMinimized && WindowState != FormWindowState.Minimized) {
+            if (note != null && !loadRequested && !reloadRequested && !workerBusy && Path.GetFileName(notePath) == target) {
+                LocateNow();   // already on that note: find it right away
+                Activate(); editor.Focus();
+                return;
+            }
+            Show(); Activate();
+            RequestNote(target, false);
+        } else {
+            noteMinimized = false; SetChromeVisible(true);
+            minimizeRequested = hideRequested = false;
+            // a file was named: load that one — "the last note" would take the load slot and the request would be lost
+            bool asked = filePath is { Length: > 0 };
+            if (note == null && !asked) LoadLastNote();
+            chromeHoldUntil = Environment.TickCount + 2000;
+            Show(); Activate(); editor.Focus(); UpdateChromeForPointer(Cursor.Position);
+            if (note != null || asked) RequestNote(target, false);
+        }
+        if (!locateTimer.Enabled) locateTimer.Start();
+    }
+    /// <summary>Open one note file as it is (the notes page picked it); nothing is searched for inside.</summary>
+    public void OpenFile(string path) => OpenAt("", path);
+    void LocateStep() {
+        if (IsDisposed) { locateTimer.Stop(); locateText = null; return; }
+        if (LastLoadError != null) { locateTimer.Stop(); locateText = null; return; }   // loading failed: the note stays open, no point retrying
+        string today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".md";
+        string target = locateFile is { Length: > 0 } ? locateFile : today;
+        if (note == null || loadRequested || reloadRequested || workerBusy || queuedImageCount != 0 || IsComposing) {
+            if (++locateAttempts > 60) { locateTimer.Stop(); locateText = null; }   // ~9 s: loading took too long, the note stays open
+            return;
+        }
+        if (Path.GetFileName(notePath) != target) {
+            RequestNote(target, false);
+            if (++locateAttempts > 60) { locateTimer.Stop(); locateText = null; }
+            return;
+        }
+        LocateNow();
+    }
+    void LocateNow() {
+        locateTimer.Stop();
+        string text = locateText; locateText = null; locateFile = null;
+        if (text == null || note == null) return;
+        int at = FindNoteText(text);
+        if (at < 0) return;   // not found (edited meanwhile): the note is open, that is enough
+        int length = Math.Min(text.Length, editor.TextLength - at);
+        editor.Select(at, length);
+        editor.Focus();
+        // bring the selection into view: RichEdit scrolls to the caret on EM_SCROLLCARET
+        if (editor.IsHandleCreated) SendMessage(editor.Handle, 0x437, IntPtr.Zero, IntPtr.Zero);
+        scroll.Invalidate();
+    }
+    /// <summary>The note's text in the editor: exact first, then the first line (the bullet may have been re-wrapped).</summary>
+    int FindNoteText(string text) {
+        string doc = editor.Text;
+        int at = doc.IndexOf(text, StringComparison.Ordinal);
+        if (at >= 0) return at;
+        string firstLine = text.Split('\n')[0].Trim();
+        if (firstLine.Length == 0) return -1;
+        at = doc.IndexOf(firstLine, StringComparison.Ordinal);
+        return at;
     }
     void MinimizeNote() {
         if (IsComposing || !CommitTitleEdit()) return;
@@ -1500,10 +1614,9 @@ internal sealed class QuickNoteWindow : Form {
         if (disposing) {
             CancelImageDrag(); if (previewCaretHidden) { ShowCaret(editor.Handle); previewCaretHidden = false; }
             editor.ImagePointer = null; editor.ImagePaint = null; editor.PointerMoved = null; editor.BeforeInput = null;
-            saveTimer.Dispose(); hoverTimer.Dispose(); leaveTimer.Dispose(); tips.Dispose(); transientMenus.Dispose();
+            saveTimer.Dispose(); hoverTimer.Dispose(); leaveTimer.Dispose(); locateTimer.Dispose(); tips.Dispose(); transientMenus.Dispose();
             if (tabs != null) tabs.Dispose();
             if (previewDocument != null) previewDocument.Dispose();
-            if (brand.Image != null) { brand.Image.Dispose(); brand.Image = null; }
             while (imageQueue.Count > 0) ReleaseImage(imageQueue.Dequeue());
             if (completedImage != null) { ReleaseImage(completedImage); completedImage = null; }
             ClearImageAnchors(); nativeDocument.Dispose();
@@ -1566,17 +1679,17 @@ internal sealed class QuickNoteWindow : Form {
         Text = file ?? "速记"; tips.SetToolTip(dateLabel, dateLabel.Text + " · 点击修改名称"); LayoutHeader();
     }
     void LayoutHeader() {
-        if (closeButton == null || brand == null) return;
+        if (closeButton == null) return;
         int h = top.Height, unit = Math.Max(24, h - 8), y = (h - unit) / 2, pad = Math.Max(4, h / 8);
         newButton.Bounds = new Rectangle(pad, y, unit, unit);
         closeButton.Bounds = new Rectangle(top.Width - pad - unit, y, unit, unit);
         hideButton.Bounds = new Rectangle(closeButton.Left - unit, y, unit, unit);
         pin.Bounds = new Rectangle(hideButton.Left - unit, y, unit, unit);
-        int left = newButton.Right + pad, available = Math.Max(0, pin.Left - pad - left), icon = h / 2;
-        int textWidth = Math.Min(Math.Max(0, available - icon - pad), TextRenderer.MeasureText(dateLabel.Text, dateLabel.Font).Width);
-        int x = left + Math.Max(0, (available - icon - pad - textWidth) / 2);
-        brand.Bounds = new Rectangle(x, (h - icon) / 2, icon, icon);
-        dateLabel.Bounds = new Rectangle(x + icon + pad, y, textWidth, unit);
+        int left = newButton.Right + pad, available = Math.Max(0, pin.Left - pad - left);
+        // no mark left of the name: the title starts where the buttons end
+        int textWidth = Math.Min(available, TextRenderer.MeasureText(dateLabel.Text, dateLabel.Font).Width);
+        int x = left + Math.Max(0, (available - textWidth) / 2);
+        dateLabel.Bounds = new Rectangle(x, y, textWidth, unit);
         if (titleEditor != null) titleEditor.Bounds = new Rectangle(left, (h - titleEditor.PreferredHeight) / 2, available, titleEditor.PreferredHeight);
     }
     void LayoutChrome() {
@@ -1611,7 +1724,10 @@ internal sealed class QuickNoteWindow : Form {
         UpdateChromeClip();
     }
     void UpdateChromeForPointer(Point screen) {
-        bool held = !autoHideNavigation || statusError || imageDragCp >= 0 || editor.Capture || titleEditor.Visible;
+        // just opened: the title and the buttons stay for a moment, whatever the cursor is doing —
+        // a window that shows nothing but paper is hard to find on the desktop
+        bool held = !autoHideNavigation || statusError || imageDragCp >= 0 || editor.Capture || titleEditor.Visible
+            || Environment.TickCount < chromeHoldUntil;
         foreach (System.ComponentModel.Component component in transientMenus.Components) {
             var menu = component as ContextMenuStrip; if (menu != null && menu.Visible) held = true;
         }
@@ -1850,7 +1966,7 @@ internal sealed class QuickNoteWindow : Form {
     }
     void EnsurePreviewEditor() {
         if (previewEditor != null) return;
-        previewEditor = new QuickNoteInputBox { Visible = false, ReadOnly = true, BorderStyle = BorderStyle.None, BackColor = BackColor, ForeColor = editor.ForeColor, Font = editor.Font, WordWrap = true, ScrollBars = RichTextBoxScrollBars.ForcedVertical, TabStop = false, AccessibleName = "便签只读预览；点击标签切换" };
+        previewEditor = new QuickNoteInputBox { Visible = false, ReadOnly = true, BorderStyle = BorderStyle.None, BackColor = VerjotUi.Paper, ForeColor = editor.ForeColor, Font = editor.Font, WordWrap = true, ScrollBars = RichTextBoxScrollBars.ForcedVertical, TabStop = false, AccessibleName = "便签只读预览；点击标签切换" };
         // Every clipboard path is swallowed, including context menus and
         // keyboard fallback. This view never owns editable note state.
         previewEditor.UserCopyOrCut = delegate { }; previewEditor.UserPaste = delegate { }; previewEditor.UserContextMenu = delegate { };
