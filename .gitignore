@@ -20,3 +20,7 @@ Desktop.ini
 
 # machine-specific recording helpers
 tools/review2/
+
+# session data
+.workbuddy/
+nul
