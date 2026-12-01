@@ -374,12 +374,6 @@ public partial class MainWindow
             SliderRow(L.T("Задержка раскрытия при наведении"), 0, 800, 50, () => _settings.HoverDelay, v => _settings.HoverDelay = v, v => L.F("{0} мс", v)),
             SwitchRow(L.T("Звук таймера и напоминаний"), () => _settings.Sounds, v => _settings.Sounds = v)));
 
-        // desktop widgets
-        var widgets = new Button { Style = (Style)FindResource("AccentPill"), Content = L.T("Изменить виджеты"), Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left };
-        host.Children.Add(Tile(L.T("ВИДЖЕТЫ НА РАБОЧЕМ СТОЛЕ"),
-            Hint(L.T("Стеклянные карточки на рабочем столе: музыка, погода, часы, календарь, таймер, заметки, загрузка процессора, видеокарты, памяти, диска и сети. Добавляйте их и двигайте в режиме изменения.")),
-            widgets));
-
         // tabs
         var tabs = OrderedTabs().Select(t => new StripItem(t.Name, (string)t.Content, !_settings.HiddenTabs.Contains(t.Name)));
         host.Children.Add(Tile(L.T("ВКЛАДКИ"),
