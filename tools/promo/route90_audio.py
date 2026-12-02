@@ -10,7 +10,7 @@ import wave
 import numpy as np
 
 SR = 44100
-DUR = 78.0
+DUR = 47.6
 N = int(SR * DUR)
 rng = np.random.default_rng(23)
 mix = np.zeros((N, 2), dtype=np.float64)
@@ -88,8 +88,7 @@ def whoosh(dur=1.0, up=True):
 
 
 # ── 打字：严格跟着画面出字的节奏（13 字符/秒，标点停顿）
-def type_burst(start, seconds, cps=13, seed=0, gain=0.16):
-    r = np.random.default_rng(seed)
+def     r = np.random.default_rng(seed)
     t = 0.0
     while t < seconds:
         gap = 1.0 / cps * r.uniform(0.75, 1.25)
@@ -100,26 +99,37 @@ def type_burst(start, seconds, cps=13, seed=0, gain=0.16):
             t += 0.18
 
 
-type_burst(0.5, 6.5, seed=1)
-type_burst(7.0, 6.4, seed=2)
-type_burst(31.6, 2.4, seed=3, gain=0.12)
 
 # ── 事件音效
-add(bell(880.0, 1.1, 0.26), 2.20, 0.5)          # 第一条消息
-add(bell(784.0, 1.0, 0.22), 9.40, 0.42)          # 第二条
-add(bell(698.5, 1.0, 0.20), 13.00, 0.38)         # 第三条
-add(click(0.05, 0.5), 14.20, 0.5)                # 点岛
-add(whoosh(1.6), 13.8, 0.18)                      # 镜头横移
-add(whoosh(1.2), 20.4, 0.2)                      # 切回文档
-add(click(0.05, 0.4), 28.60, 0.36)                  # 复制
-add(click(0.06, 0.5), 32.30, 0.4)                 # 粘贴
-add(whoosh(1.4), 66.8, 0.18)                      # 拉远
-add(whoosh(1.2), 71.2, 0.15)                      # 收束
-add(bell(1046.5, 1.6, 0.18), 72.4)                # 品牌铃 C
-add(bell(1318.5, 1.6, 0.15), 72.58)               # G
-add(bell(1568.0, 1.8, 0.13), 72.76)               # G 高
 
-# ── BGM：Mixkit 那首，铺满 90 秒
+
+# 真实的键盘：只在真正打字的三段里出现
+type_burst(0.4, 4.6, seed=1)
+type_burst(7.9, 3.0, seed=2)
+type_burst(19.6, 3.0, seed=3, gain=0.13)
+
+# 事件（时间 = 拍起点，和画面严格对齐）
+add(bell(880.0, 1.1, 0.26), 5.25, 0.42)     # 第一条消息探头
+add(bell(784.0, 1.0, 0.22), 11.15, 0.38)    # 三条消息探头
+add(click(0.05, 0.5), 13.80, 0.42)          # 点胶囊展开
+add(click(0.05, 0.45), 16.20, 0.40)         # 点第一条消息
+add(whoosh(0.5), 16.34, 0.16)               # 窗口切到前台
+add(click(0.05, 0.35), 22.30, 0.34)         # 复制
+add(click(0.06, 0.45), 22.80, 0.38)         # 粘贴
+add(whoosh(0.6), 25.00, 0.14)               # 切到资源管理器
+add(whoosh(0.6), 28.20, 0.14)               # 切到速记
+add(click(0.04, 0.3), 28.60, 0.30)           # 纸张落位
+add(bell(659.3, 1.0, 0.18), 32.90, 0.34)    # 开始录音
+add(click(0.04, 0.28), 37.40, 0.3)          # 进度起点
+add(click(0.04, 0.28), 39.10, 0.26)
+add(click(0.04, 0.28), 40.60, 0.24)
+add(click(0.05, 0.4), 43.40, 0.36)          # 点宠物 → 惊讶
+add(click(0.05, 0.4), 45.80, 0.34)          # 再点 → 笑
+add(bell(1046.5, 1.5, 0.18), 45.90)         # 品牌铃
+add(bell(1318.5, 1.5, 0.15), 46.08)
+add(bell(1568.0, 1.7, 0.13), 46.26)
+
+# ── BGM：铺满全片
 bed = os.path.join(ROOT, "promo", "public", "audio", "bgm.wav")
 with wave.open(bed) as w:
     sr = w.getframerate()
@@ -132,7 +142,7 @@ music = np.zeros((N, 2))
 m = data[:N] * 0.26
 music[: len(m)] = m
 # 落版处把音乐推上去一点
-for i in range(int(71.5 * SR), int(76 * SR)):
+for i in range(int(45.5 * SR), int(47.0 * SR)):
     music[i] *= 1.25
 
 out_mix = mix + music
@@ -141,7 +151,7 @@ out_mix = out_mix / max(peak, 1e-9) * 0.9
 fade = int(0.8 * SR)
 out_mix[-fade:] *= np.linspace(1, 0, fade)[:, None]
 
-out = os.path.join(ROOT, "promo", "out", "route90-v5-audio.wav")
+out = os.path.join(ROOT, "promo", "out", "film-audio.wav")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 pcm = (np.clip(out_mix, -1, 1) * 32767).astype("<i2")
 with wave.open(out, "wb") as w:
