@@ -42,7 +42,7 @@ public partial class MainWindow
         void OnFrame(object? sender, EventArgs e)
         {
             if (!_d2Running) { CompositionTarget.Rendering -= OnFrame; return; }
-            if (sw.ElapsedMilliseconds - last < 40) return;
+            if (sw.ElapsedMilliseconds - last < 60) return;   // ~16 fps: leaves the UI thread room to animate
             last = sw.ElapsedMilliseconds;
             BitmapSource? shot = null;
             try { shot = GrabAt(scale); } catch { }
@@ -98,7 +98,7 @@ public partial class MainWindow
         await Task.Delay(1500);
 
         _d2Running = true;
-        CaptureLoop(dir, 1.35);
+        CaptureLoop(dir, 1.15);
         await Task.Delay(600);
         var r0 = Island.PointToScreen(new Point(0, 0));
         Say($"island rect {r0.X:0},{r0.Y:0} size {Island.ActualWidth:0}x{Island.ActualHeight:0} visible={Island.IsVisible}");

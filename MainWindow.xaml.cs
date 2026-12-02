@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -315,6 +315,12 @@ public partial class MainWindow : Window
                 if (action == "rec")
                 {
                     await FilmScreenRunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "jank")
+                {
+                    await JankRunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath(), args.ElementAtOrDefault(r + 3) == "1");
                     Application.Current.Shutdown();
                     return;
                 }
@@ -835,8 +841,15 @@ public partial class MainWindow : Window
             case Mode.Expanded:
             {
                 var page = CurrentPage;
-                page.Measure(new Size(page.Width, double.PositiveInfinity));
-                return new Size(page.Width + 28, 10 + 32 + 10 + page.DesiredSize.Height + 14);
+                // measuring the just-revealed page costs 7–17 ms and lands on the switch frame: remember the
+                // height until the page's content actually changes (Remeasure clears the cache).
+                if (!_pageHeights.TryGetValue(page, out double ph))
+                {
+                    page.Measure(new Size(page.Width, double.PositiveInfinity));
+                    ph = page.DesiredSize.Height;
+                    _pageHeights[page] = ph;
+                }
+                return new Size(page.Width + 28, 10 + 32 + 10 + ph + 14);
             }
             case Mode.Toast:
                 return new Size(Math.Clamp(ToastWidth(), 260, 440), ToastHeight);
@@ -960,6 +973,8 @@ public partial class MainWindow : Window
     private bool OverIsland => _fakeCursor == null ? Island.IsMouseOver : CursorOnIsland();
 
     private int _tabIndex;
+    private bool _jankTrace;
+    private string _jankTracePath = "";
 
 
     private void Tab_Checked(object sender, RoutedEventArgs e)
@@ -970,8 +985,11 @@ public partial class MainWindow : Window
         double slide = index > _tabIndex ? 26 : index < _tabIndex ? -26 : 0;
         _tabIndex = Math.Max(0, index);
 
+        var __sw = System.Diagnostics.Stopwatch.StartNew();
+        void __mark(string what) { if (_jankTrace) System.IO.File.AppendAllText(_jankTracePath, $"{__sw.Elapsed.TotalMilliseconds:0.0}\t{what}\n"); }
         foreach (var page in AllPages)
             page.Visibility = Visibility.Collapsed;
+        __mark("collapse");
         if (_mode == Mode.Expanded && CursorOnIsland()) _collapseDelay.Stop();   // switching pages must not fold under the cursor
         // the header may have moved under the cursor with the new page's size: the tabs stay at hand
         if (_mode == Mode.Expanded && _settings.TabIcons != "always" && CursorOverTabArea())
@@ -981,30 +999,68 @@ public partial class MainWindow : Window
         }
 
         Reveal(CurrentPage, 0.98, slide, 0);
+        __mark("reveal");
         UpdatePageDots();
+        __mark("dots");
         if (_mode == Mode.Expanded)
         {
             Kick(1.5);
             MorphTo(TargetSize(Mode.Expanded));
+            __mark("morph");
             OnPageShown();
+            __mark("pagework");
         }
     }
 
-    /// <summary>Lazy work for the tab that just became visible.</summary>
+    /// <summary>
+    /// Lazy work for the tab that just became visible.
+    /// Rebuilding a list on every switch costs 20–40 ms and makes the page animation stutter, so each page
+    /// remembers a cheap signature of its data and only rebuilds when that data actually changed.
+    /// </summary>
+    private string _sigClip = "", _sigNote = "", _sigAlert = "", _sigMeet = "", _sigHermes = "";
+
+    private string ClipSig() => _clips.Count == 0 ? "0" : $"{_clips.Count}:{_clips[0].At.Ticks}";
+    private string AlertSig() => _alerts.Items.Count == 0 ? "0" : $"{_alerts.Items.Count}:{_alerts.Unread}:{_alerts.Items[0].At.Ticks}";
+
     private void OnPageShown()
     {
+        bool rebuilt = false;
         if (TabSettings.IsChecked == true) RefreshSettingsPage();
-        else if (TabClip.IsChecked == true) RenderClipboard();
-        else if (TabNotes.IsChecked == true) RenderNotes();
-        else if (TabNotify.IsChecked == true) OpenAlertsPage();
-        else if (TabMeeting.IsChecked == true) RenderMeeting();
-        else if (TabChat.IsChecked == true) RenderHermes();
+        else if (TabClip.IsChecked == true)
+        {
+            var sig = ClipSig();
+            if (sig != _sigClip) { _sigClip = sig; RenderClipboard(); rebuilt = true; }
+        }
+        else if (TabNotes.IsChecked == true)
+        {
+            var noteFiles = NoteFiles();
+            var sig = $"{noteFiles.Count}:{(noteFiles.Count > 0 ? noteFiles[0].When.Ticks : 0)}:{NoteSearchBox.Text}:{_noteShown}";
+            if (sig != _sigNote) { _sigNote = sig; RenderNotes(); rebuilt = true; }
+        }
+        else if (TabNotify.IsChecked == true)
+        {
+            var sig = AlertSig();
+            if (sig != _sigAlert) { _sigAlert = sig; OpenAlertsPage(); rebuilt = true; }
+        }
+        else if (TabMeeting.IsChecked == true)
+        {
+            var sig = $"{_meeting.IsRecording}:{_meeting.Current}:{MeetRecentList.Children.Count}";
+            if (sig != _sigMeet) { _sigMeet = sig; RenderMeeting(); rebuilt = true; }
+        }
+        else if (TabChat.IsChecked == true)
+        {
+            var sig = $"{_chatLog.Count}:{_settings.HermesUrl.Length}";
+            if (sig != _sigHermes) { _sigHermes = sig; RenderHermes(); rebuilt = true; }
+        }
         Remeasure();
     }
 
     /// <summary>Re-measure after content changed (e.g. Home layout).</summary>
+    private readonly Dictionary<FrameworkElement, double> _pageHeights = [];
+
     private void Remeasure()
     {
+        _pageHeights.Clear();
         if (_mode is Mode.Expanded or Mode.Claude)
             Dispatcher.BeginInvoke(() => MorphTo(TargetSize(_mode)), DispatcherPriority.Loaded);
     }
