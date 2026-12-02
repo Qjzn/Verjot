@@ -318,17 +318,24 @@ public partial class MainWindow : Window
                     Application.Current.Shutdown();
                     return;
                 }
+                if (action == "probe")
+                {
+                    await ProbeAsync();
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "demo")
+                {
+                    await DemoRunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
                 if (action == "states")
                 {
                     await StatesRunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
                     Application.Current.Shutdown();
                     return;
-                }
-                if (action == "drive")
-                {
-                    await DriveRunAsync();
-                    Application.Current.Shutdown();
-                    return;
+                
                 }
                 if (action == "shoot")
                 {
