@@ -6,6 +6,7 @@ import { Act1 } from "./shots/Act1";
 import { Route1 } from "./shots/Route1";
 import { Route90 } from "./shots/Route90";
 import { Film, TOTAL } from "./Film";
+import { DarkDemo, TOTAL as DARK_TOTAL } from "./DarkDemo";
 import { Fix1 } from "./Fix1";
 import { Desktop1 } from "./Desktop1";
 
@@ -17,6 +18,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="StyleC" component={StyleProbe} durationInFrames={60} fps={30} width={1920} height={1080} defaultProps={{ variant: "c" }} />
     <Composition id="Desktop1" component={Desktop1} durationInFrames={120} fps={30} width={1920} height={1080} />
     <Composition id="Fix1" component={Fix1} durationInFrames={120} fps={30} width={1920} height={1080} />
+    <Composition id="DarkDemo" component={DarkDemo} durationInFrames={Math.round(DARK_TOTAL*30)} fps={30} width={1920} height={1080} />
     <Composition id="Film" component={Film} durationInFrames={Math.round(TOTAL*30)} fps={30} width={1920} height={1080} />
     <Composition id="Route90" component={Route90} durationInFrames={2340} fps={30} width={1920} height={1080} />
     <Composition id="Route1" component={Route1} durationInFrames={750} fps={30} width={1920} height={1080} />

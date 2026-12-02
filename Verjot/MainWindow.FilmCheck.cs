@@ -433,6 +433,10 @@ public partial class MainWindow
             _settings.MirrorNotifications = false;
             _settings.SmartIsland = false;
             _settings.PillClock = "time";
+            _settings.DarkTheme = true;          // the film is dark-only
+            _settings.LiquidWaves = true;        // fluid look
+            ApplyTheme();                        // dark theme must be applied to the island itself
+            ApplyLook();
             _settings.RestMode = "always";
             ApplyRestMode();
             if (_hidden) ShowIsland();
