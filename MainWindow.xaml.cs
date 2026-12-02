@@ -318,6 +318,11 @@ public partial class MainWindow : Window
                     Application.Current.Shutdown();
                     return;
                 }
+                if (action == "seed")
+                {
+                    await SeedRunAsync();      // 灌好数据后**不退出**，留给用户录屏
+                    return;
+                }
                 if (action == "probe")
                 {
                     await ProbeAsync();
