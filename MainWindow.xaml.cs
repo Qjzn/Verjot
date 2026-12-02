@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -315,6 +315,20 @@ public partial class MainWindow : Window
                 if (action == "rec")
                 {
                     await FilmScreenRunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "record")
+                {
+                    await RecordRunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "promo")
+                {
+                    await PromoRunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath(),
+                                        args.ElementAtOrDefault(r + 3) ?? System.IO.Path.GetTempPath(),
+                                        int.TryParse(args.ElementAtOrDefault(r + 4), out var sc) ? sc : 100);
                     Application.Current.Shutdown();
                     return;
                 }
