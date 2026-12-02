@@ -65,8 +65,19 @@ public partial class MainWindow
         if (_hidden) ShowIsland();
 
         // 录制必须看得见：置顶 + 回到屏幕顶部中央 + 不要静息变淡
-        var win = Window.GetWindow(Island);
-        if (win != null) win.Topmost = true;
+        // 直接用 HWND 置顶：别的置顶窗口（IDE/浏览器）会压住岛，Window.Topmost 在这里不够用
+        var hwnd = (PresentationSource.FromVisual(Island) as System.Windows.Interop.HwndSource)?.Handle ?? IntPtr.Zero;
+        var keep = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
+        keep.Tick += (_, _) =>
+        {
+            try
+            {
+                if (hwnd == IntPtr.Zero) return;
+                Native.SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // NOSIZE|NOMOVE|NOACTIVATE
+            }
+            catch { }
+        };
+        keep.Start();
         _settings.Docked = true;
         ApplyDock(animate: false);
         AlignIsland();
@@ -91,12 +102,12 @@ public partial class MainWindow
         int capX = (GetSystemMetrics(78) - capW) / 2;
         _ddaSource = "ddagrab=0:framerate=30:draw_mouse=1";   // full desktop: the region offset kept missing the island
         string file = Path.Combine(dir, "interaction.mp4");
-        StartDdaGrab(file, 66);
+        StartDdaGrab(file, 84);
         await Task.Delay(900);
         Say("capture start");
 
         // ① 待机 1.8s
-        await Task.Delay(3200);
+        await Task.Delay(4200);
 
         // ② 通知到达 → 停留 → 收回
         _alerts.Add(new Notice { Id = 990001, Sender = new Sender { Name = "企业微信", Source = NoticeSource.WeCom, Logo = wecom }, Title = "产品评审改到 15:30", Body = "张伟：会议室 3F-东", At = DateTime.Now });
