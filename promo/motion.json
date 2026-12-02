@@ -1,0 +1,30 @@
+{
+  "version": "0.1.0",
+  "title": "岛记 Verjot · 产品演示",
+  "fps": 30,
+  "easing": { "enterDamping": 20, "enterStiffness": 120, "enterMass": 0.9, "exitFade": 0.5 },
+  "brandHold": 4.6,
+  "shots": [
+    { "id": "compact",  "asset": "d-compact",       "w": 380,  "hold": 4.0, "title": "默认收起", "sub": "只占屏幕顶部一条，眼睛与时间常驻" },
+    { "id": "toast",    "asset": "d-toast",         "w": 560,  "hold": 5.2, "title": "通知：就在岛上", "sub": "应用自己的 logo、标题、正文，不弹第二个窗口" },
+    { "id": "notify",   "asset": "s-notify",        "w": 1120, "hold": 6.0, "title": "通知页：一屏看完", "sub": "按应用筛选、一键已读清空，点一条直达会话" },
+    { "id": "clip",     "asset": "s-clip",          "w": 1120, "hold": 5.8, "title": "剪贴板：四类都收", "sub": "文本 / 截图 / 链接 / 文件，点一下回到光标处" },
+    { "id": "note",     "asset": "s-note",          "w": 1120, "hold": 5.8, "title": "速记：像便签一样快", "sub": "贴图自动缩到纸宽，加粗与列表随手改" },
+    { "id": "meeting",  "asset": "s-meeting",       "w": 1120, "hold": 6.0, "title": "会议：录音与计时", "sub": "麦克风 + 电脑声音双轨，结束后自动归档" },
+    { "id": "download", "asset": "toast-progress",  "w": 560,  "hold": 4.2, "title": "下载：进度在岛上", "sub": "不用切窗口，完成后点一下就打开" },
+    { "id": "settings", "asset": "s-settings",      "w": 1120, "hold": 6.0, "title": "设置：主题与外观", "sub": "液态玻璃 / 半透明 / 深色，跟着系统走" },
+    { "id": "emote",    "asset": "d-surprised",     "w": 380,  "hold": 3.2, "title": "它还有点小性格", "sub": "靠近会看你，点一下换个心情" }
+  ],
+  "sound": {
+    "bgmGain": 0.062,
+    "sfxLag": 0.12,
+    "tickGain": 0.22,
+    "semantic": [
+      { "at": "shot:toast",    "offset": 0.30, "freq": 880,    "gain": 0.30 },
+      { "at": "shot:notify",   "offset": 0.32, "freq": 784,    "gain": 0.28 },
+      { "at": "shot:meeting",  "offset": 0.35, "freq": 659,    "gain": 0.26 },
+      { "at": "shot:settings", "offset": 0.30, "freq": 587,    "gain": 0.24 }
+    ],
+    "brand": [1046.5, 1318.5, 1568.0]
+  }
+}
