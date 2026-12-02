@@ -42,10 +42,10 @@ export const Island90: React.FC = () => {
   else if (inBeat("type2", s)) { island = "compact"; badge = 1; }
   else if (inBeat("toast3", s)) { island = "toast3"; badge = 3; }
   else if (inBeat("expand", s)) { island = "notify"; badge = 3; }
-  else if (inBeat("clip", s)) { island = "clip"; badge = 3; }
+  else if (inBeat("clip", s)) { island = s >= 27.72 ? "clip" : "notify"; badge = 3; }
   else if (inBeat("paste", s)) { island = s < 35.2 ? "toast1" : "compact"; }
-  else if (inBeat("note", s)) { island = "note"; }
-  else if (inBeat("meeting", s)) { island = "meeting"; }
+  else if (inBeat("note", s)) { island = s >= 41.72 ? "note" : "clip"; }
+  else if (inBeat("meeting", s)) { island = s >= 48.32 ? "meeting" : "clip"; }
   else if (inBeat("download", s)) { island = "progress"; }
   else if (inBeat("pet", s)) { island = beatLocal("pet", s) < 3.5 ? "surprised" : "laugh"; }
 
@@ -128,7 +128,7 @@ export const Island90: React.FC = () => {
           }
         />
       )}
-      {(inBeat("jump", s) && s > 7.2) || (inBeat("expand", s) && s > 25.4) ? (
+      {(s > 8.55 && s < 9.0) || (inBeat("expand", s) && s > 25.4) ? (
         <WeChatWin x={360} y={170} w={1200} h={800} dark={dark} highlight={0} />
       ) : null}
       {inBeat("download", s) && (
