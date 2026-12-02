@@ -42,7 +42,7 @@ def frames(path):
 
 def island_box(frame):
     """顶部中央那块：找最暗的一团（岛是深色的），返回 (x, y, w, h) 或 None。"""
-    band = frame[0:int(H * 0.30), int(W * 0.15):int(W * 0.85)]
+    band = frame[0:int(H * 0.55), int(W * 0.12):int(W * 0.88)]
     lum = band.mean(axis=2)
     dark = lum < 70
     if dark.sum() < 60:                       # 太小：没有岛
@@ -78,9 +78,9 @@ def main():
             events.append((round(t, 2), "island-appear" if box else "island-gone", ""))
         elif box and prev_box:
             ratio = (box[2] * box[3]) / max(1, prev_box[2] * prev_box[3])
-            if ratio > 1.18:
+            if ratio > 1.35:
                 events.append((round(t, 2), "island-grow", f"{prev_box[2]}x{prev_box[3]} → {box[2]}x{box[3]}"))
-            elif ratio < 0.85:
+            elif ratio < 0.74:
                 events.append((round(t, 2), "island-shrink", f"{prev_box[2]}x{prev_box[3]} → {box[2]}x{box[3]}"))
 
         prev_frame = g

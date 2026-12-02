@@ -426,78 +426,106 @@ public partial class MainWindow
         Directory.CreateDirectory(dir);
         var log = new List<string>();
         void Say(string s) { log.Add(s); try { File.WriteAllLines(Path.Combine(dir, "states.txt"), log); } catch { } }
+        async Task Shot(string name)
+        {
+            await Settle(500);
+            CompactTime.Text = DateTime.Now.ToString("HH:mm");
+            await Task.Delay(60);
+            ScreenGrab.SavePng(Crop(GrabHi())!, Path.Combine(dir, name + ".png"));
+            Say(name);
+        }
         try
         {
             Settings.ReadOnly = true;
             NoClickOutside = true;
-            _settings.MirrorNotifications = false;
+            _settings.MirrorNotifications = true;
             _settings.SmartIsland = false;
+            _settings.Sounds = false;
             _settings.PillClock = "time";
-            _settings.DarkTheme = true;          // the film is dark-only
-            _settings.LiquidWaves = true;        // fluid look
-            ApplyTheme();                        // dark theme must be applied to the island itself
+            _settings.DarkTheme = true;
+            _settings.LiquidWaves = true;
+            ApplyTheme();
             ApplyLook();
             _settings.RestMode = "always";
             ApplyRestMode();
             if (_hidden) ShowIsland();
             _pinnedOpen = true;
+
+            var wecom = AppLogo(@"C://Users//Admin//AppData//Roaming//Tencent//WXWork//upgrade//WXWork.exe");
+            var wechat = AppLogo(@"C://Users//Admin//AppData//Roaming//Tencent//xwechat//update//patch//4.2.1.11//Weixin.exe");
+            var chrome = AppLogo(@"C://Program Files//Google//Chrome//Application//chrome.exe");
+
+            // ── 灌满数据：4 条通知、4 条剪贴、1 条速记、1 个进度
             _alerts.Clear(null);
+            _alerts.Add(new Notice { Id = 970001, Sender = new Sender { Name = "企业微信", Source = NoticeSource.WeCom, Logo = wecom }, Title = "产品评审改到 15:30", Body = "张伟：会议室 3F-东", At = DateTime.Now });
+            _alerts.Add(new Notice { Id = 970002, Sender = new Sender { Name = "企业微信", Source = NoticeSource.WeCom, Logo = wecom }, Title = "李工 @了你", Body = "接口文档我看完了，有两条注释要补", At = DateTime.Now.AddMinutes(-4) });
+            _alerts.Add(new Notice { Id = 970003, Sender = new Sender { Name = "微信", Source = NoticeSource.WeChat, Logo = wechat }, Title = "项目群 · 3 条新消息", Body = "王敏：评审材料我传到群文件了", At = DateTime.Now.AddMinutes(-7) });
+            _alerts.Add(new Notice { Id = 970004, Sender = new Sender { Name = "Chrome", Source = NoticeSource.Other, Logo = chrome }, Title = "素材包.zip 已下载", Body = "48.2 MB · 双击打开", At = DateTime.Now.AddMinutes(-12) });
+
             _clips.Clear();
             _clips.Add(new ClipItem("下周一定稿：把灵动岛的交互再做顺一点", null, null, DateTime.Now, ""));
-            _clips.Add(new ClipItem(null, MakeThumb(480, 300), null, DateTime.Now, "截图.png"));
-            _clips.Add(new ClipItem("github.com/Qjzn/Verjot/releases", null, null, DateTime.Now, ""));
+            _clips.Add(new ClipItem(null, MakeThumb(480, 300), null, DateTime.Now.AddMinutes(-3), "截图.png"));
+            _clips.Add(new ClipItem("https://github.com/Qjzn/Verjot/releases/tag/v1.0.0", null, null, DateTime.Now.AddMinutes(-8), ""));
+            _clips.Add(new ClipItem(null, null, new[] { @"C://报告//会议纪要.docx", @"C://报告//数据.xlsx" }, DateTime.Now.AddMinutes(-15)));
 
+            _progress.Demo("Chrome", 62);
+
+            // ── 拍：收起（眼睛在）
             SetMode(Mode.Compact);
-            await Settle(1200);
-            CompactTime.Text = DateTime.Now.ToString("HH:mm");
-            await Task.Delay(60);
-            Save: ;
-            ScreenGrab.SavePng(Crop(GrabHi())!, Path.Combine(dir, "compact.png"));
-            Say("compact");
+            await Task.Delay(1400);
+            await Shot("compact");
 
-            // the character reacts: two of the seven emotions
+            // ── 拍：单条 Toast
+            await Settle(400);
+            await Shot("toast1");
+
+            // ── 拍：表情两连
             Character.Emote(DynamicIsland.Views.Emotion.Surprised);
-            await Task.Delay(500);
-            ScreenGrab.SavePng(Crop(GrabHi())!, Path.Combine(dir, "emote-surprised.png"));
-            Say("emote surprised");
-            await Task.Delay(2200);
+            await Task.Delay(450);
+            await Shot("emote-surprised");
+            await Task.Delay(2300);
             Character.Emote(DynamicIsland.Views.Emotion.Laugh);
-            await Task.Delay(500);
-            ScreenGrab.SavePng(Crop(GrabHi())!, Path.Combine(dir, "emote-laugh.png"));
-            Say("emote laugh");
-            await Task.Delay(2400);
+            await Task.Delay(450);
+            await Shot("emote-laugh");
+            await Task.Delay(2300);
 
-            // a toast: the island peeks, then retracts by itself
-            _settings.MirrorNotifications = true;
-            _alerts.Add(new Notice
-            {
-                Id = 931001,
-                Sender = new Sender { Name = "企业微信", Source = NoticeSource.WeCom, Logo = AppLogo(@"C://Users//Admin//AppData//Roaming//Tencent//WXWork//upgrade//WXWork.exe") },
-                Title = "产品评审改到 15:30",
-                Body = "张伟：会议室 3F-东",
-                At = DateTime.Now,
-            });
-            for (int i = 0; i < 20 && _mode != Mode.Toast; i++) await Task.Delay(100);
-            await Task.Delay(700);
-            ScreenGrab.SavePng(Crop(GrabHi())!, Path.Combine(dir, "toast.png"));
-            Say($"toast mode={_mode}");
-
-            // it retracts on its own — capture the retracted state to prove it
-            for (int i = 0; i < 40 && _mode == Mode.Toast; i++) await Task.Delay(100);
-            await Task.Delay(500);
-            ScreenGrab.SavePng(Crop(GrabHi())!, Path.Combine(dir, "after-toast.png"));
-            Say($"after toast mode={_mode} unread={_alerts.Unread}");
-
-            // the expanded panel
+            // ── 拍：展开 · 通知页（带 4 条真实通知）
             SetMode(Mode.Expanded);
+            TabNotify.IsChecked = false;      // already checked: re-toggling fires Checked, which reveals the page
+            await Task.Delay(80);
             TabNotify.IsChecked = true;
-            for (int i = 0; i < 12 && NotifyPage.Visibility != Visibility.Visible; i++) await Task.Delay(100);
-            await Task.Delay(900);
-            NotifyStatus.Visibility = Visibility.Collapsed;
-            await Settle(600);
-            ScreenGrab.SavePng(Crop(GrabHi())!, Path.Combine(dir, "expanded.png"));
-            Say("expanded");
+            for (int i = 0; i < 14 && NotifyPage.Visibility != Visibility.Visible; i++) await Task.Delay(100);
+            await Task.Delay(2500);
+            Say($"notify page={NotifyPage.Visibility} alerts={_alerts.Items.Count} unread={_alerts.Unread} mode={_mode}");
+            await Shot("expanded-notify");
+
+            // ── 拍：展开 · 剪贴板页（4 条）
+            TabClip.IsChecked = true;
+            await Task.Delay(1100);
+            await Shot("expanded-clip");
+
+            // ── 拍：展开 · 速记页（有内容）
+            TabNotes.IsChecked = true;
+            await Task.Delay(1100);
+            await Shot("expanded-note");
+
+            // ── 拍：展开 · 会议页
+            TabMeeting.IsChecked = true;
+            await Task.Delay(1100);
+            await Shot("expanded-meeting");
+
+            // ── 拍：Toast · 剪贴板 / 进度 / 会议（岛上的实时状态）
+            TabClip.IsChecked = true;
+            await Task.Delay(800);
             SetMode(Mode.Compact);
+            await Task.Delay(700);
+            await Shot("toast-clip");
+            _progress.Demo("Chrome", 84);
+            await Task.Delay(500);
+            await Shot("toast-progress");
+            SetMode(Mode.Compact);
+            await Task.Delay(600);
+            await Shot("compact-2");
         }
         catch (Exception ex) { Say("FAILED " + ex); }
         finally { File.WriteAllLines(Path.Combine(dir, "states.txt"), log); }
