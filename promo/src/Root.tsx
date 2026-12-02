@@ -8,6 +8,7 @@ import { Route90 } from "./shots/Route90";
 import { Film, TOTAL } from "./Film";
 import { DarkDemo, TOTAL as DARK_TOTAL } from "./DarkDemo";
 import { Island90 } from "./Island90";
+import { Film90 } from "./Film90";
 import { Fix1 } from "./Fix1";
 import { Desktop1 } from "./Desktop1";
 
@@ -19,6 +20,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="StyleC" component={StyleProbe} durationInFrames={60} fps={30} width={1920} height={1080} defaultProps={{ variant: "c" }} />
     <Composition id="Desktop1" component={Desktop1} durationInFrames={120} fps={30} width={1920} height={1080} />
     <Composition id="Fix1" component={Fix1} durationInFrames={120} fps={30} width={1920} height={1080} />
+    <Composition id="Film90" component={Film90} durationInFrames={2340} fps={30} width={1920} height={1080} />
     <Composition id="Island90" component={Island90} durationInFrames={2700} fps={30} width={1920} height={1080} />
     <Composition id="DarkDemo" component={DarkDemo} durationInFrames={Math.round(DARK_TOTAL*30)} fps={30} width={1920} height={1080} />
     <Composition id="Film" component={Film} durationInFrames={Math.round(TOTAL*30)} fps={30} width={1920} height={1080} />
