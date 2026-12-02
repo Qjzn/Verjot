@@ -312,9 +312,15 @@ public partial class MainWindow : Window
                     Application.Current.Shutdown();
                     return;
                 }
-                if (action == "film")
+                if (action == "rec")
                 {
-                    await FilmRunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    await FilmScreenRunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "demo2")
+                {
+                    await Demo2RunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
                     Application.Current.Shutdown();
                     return;
                 }
