@@ -418,6 +418,87 @@ public partial class MainWindow
         finally { File.WriteAllLines(Path.Combine(dir, "shoot.txt"), log); }
     }
 
+
+    /// <summary>Test run <c>--run states &lt;dir&gt;</c>: the island's real states, captured at 4× —
+    /// compact with the live character, a toast, the emoji reactions, and the expanded panel.</summary>
+    private async Task StatesRunAsync(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        var log = new List<string>();
+        void Say(string s) { log.Add(s); try { File.WriteAllLines(Path.Combine(dir, "states.txt"), log); } catch { } }
+        try
+        {
+            Settings.ReadOnly = true;
+            NoClickOutside = true;
+            _settings.MirrorNotifications = false;
+            _settings.SmartIsland = false;
+            _settings.PillClock = "time";
+            _settings.RestMode = "always";
+            ApplyRestMode();
+            if (_hidden) ShowIsland();
+            _pinnedOpen = true;
+            _alerts.Clear(null);
+            _clips.Clear();
+            _clips.Add(new ClipItem("下周一定稿：把灵动岛的交互再做顺一点", null, null, DateTime.Now, ""));
+            _clips.Add(new ClipItem(null, MakeThumb(480, 300), null, DateTime.Now, "截图.png"));
+            _clips.Add(new ClipItem("github.com/Qjzn/Verjot/releases", null, null, DateTime.Now, ""));
+
+            SetMode(Mode.Compact);
+            await Settle(1200);
+            CompactTime.Text = DateTime.Now.ToString("HH:mm");
+            await Task.Delay(60);
+            Save: ;
+            ScreenGrab.SavePng(Crop(GrabHi())!, Path.Combine(dir, "compact.png"));
+            Say("compact");
+
+            // the character reacts: two of the seven emotions
+            Character.Emote(DynamicIsland.Views.Emotion.Surprised);
+            await Task.Delay(500);
+            ScreenGrab.SavePng(Crop(GrabHi())!, Path.Combine(dir, "emote-surprised.png"));
+            Say("emote surprised");
+            await Task.Delay(2200);
+            Character.Emote(DynamicIsland.Views.Emotion.Laugh);
+            await Task.Delay(500);
+            ScreenGrab.SavePng(Crop(GrabHi())!, Path.Combine(dir, "emote-laugh.png"));
+            Say("emote laugh");
+            await Task.Delay(2400);
+
+            // a toast: the island peeks, then retracts by itself
+            _settings.MirrorNotifications = true;
+            _alerts.Add(new Notice
+            {
+                Id = 931001,
+                Sender = new Sender { Name = "企业微信", Source = NoticeSource.WeCom, Logo = AppLogo(@"C://Users//Admin//AppData//Roaming//Tencent//WXWork//upgrade//WXWork.exe") },
+                Title = "产品评审改到 15:30",
+                Body = "张伟：会议室 3F-东",
+                At = DateTime.Now,
+            });
+            for (int i = 0; i < 20 && _mode != Mode.Toast; i++) await Task.Delay(100);
+            await Task.Delay(700);
+            ScreenGrab.SavePng(Crop(GrabHi())!, Path.Combine(dir, "toast.png"));
+            Say($"toast mode={_mode}");
+
+            // it retracts on its own — capture the retracted state to prove it
+            for (int i = 0; i < 40 && _mode == Mode.Toast; i++) await Task.Delay(100);
+            await Task.Delay(500);
+            ScreenGrab.SavePng(Crop(GrabHi())!, Path.Combine(dir, "after-toast.png"));
+            Say($"after toast mode={_mode} unread={_alerts.Unread}");
+
+            // the expanded panel
+            SetMode(Mode.Expanded);
+            TabNotify.IsChecked = true;
+            for (int i = 0; i < 12 && NotifyPage.Visibility != Visibility.Visible; i++) await Task.Delay(100);
+            await Task.Delay(900);
+            NotifyStatus.Visibility = Visibility.Collapsed;
+            await Settle(600);
+            ScreenGrab.SavePng(Crop(GrabHi())!, Path.Combine(dir, "expanded.png"));
+            Say("expanded");
+            SetMode(Mode.Compact);
+        }
+        catch (Exception ex) { Say("FAILED " + ex); }
+        finally { File.WriteAllLines(Path.Combine(dir, "states.txt"), log); }
+    }
+
     private static string Size(BitmapSource? b) => b == null ? "none" : b.PixelWidth + "x" + b.PixelHeight;
 
     private async Task Settle(int ms)
