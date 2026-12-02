@@ -10,7 +10,7 @@ import wave
 import numpy as np
 
 SR = 44100
-DUR = 90.0
+DUR = 78.0
 N = int(SR * DUR)
 rng = np.random.default_rng(23)
 mix = np.zeros((N, 2), dtype=np.float64)
@@ -46,29 +46,45 @@ def rev(sig, spread=0.05, mixv=0.3):
     return out
 
 
-def bell(f, dur=1.4, gain=1.0):
-    s = tone(f, dur) * np.exp(-np.arange(int(dur * SR)) / SR * 3.0)
-    return rev(s) * gain
+def bell(f, dur=1.2, gain=1.0):
+    """木琴质感：基频 + 二次谐波，快衰减 + 低通，去掉刺耳的高频。"""
+    s = tone(f, dur, harm=2) * np.exp(-np.arange(int(dur * SR)) / SR * 5.5)
+    s = lowpass(s, 4200)
+    return rev(s, mixv=0.18) * gain
 
 
-def click(dur=0.045, gain=1.0, bright=1.0):
+def lowpass(sig, cutoff):
+    a = math.exp(-2 * math.pi * cutoff / SR)
+    out = np.empty_like(sig)
+    y = 0.0
+    for i in range(len(sig)):
+        y = (1 - a) * sig[i] + a * y
+        out[i] = y
+    return out
+
+
+def click(dur=0.03, gain=1.0, bright=1.0):
+    """键帽：25ms 噪声脉冲 + 低通，起音慢一点，不刺耳。"""
     s = rng.normal(0, 1, int(dur * SR))
-    s = np.diff(np.concatenate([[0], s])) * bright
-    s *= np.exp(-np.arange(len(s)) / SR * (140 if bright > 0.8 else 90))
-    return s * gain
+    s = lowpass(s, 3200 * bright)
+    t = np.arange(len(s)) / SR
+    s *= np.exp(-t * 70) * np.minimum(1, t / 0.004)
+    return s * gain * 0.8
 
 
-def thock(dur=0.07):
-    """空格键：更低更闷一点。"""
+def thock(dur=0.06):
+    """空格：低频"咚" + 一点噪声，整体低通 900Hz。"""
     t = np.arange(int(dur * SR)) / SR
-    s = np.sin(2 * np.pi * (150 - 40 * t / dur) * t) * np.exp(-t * 40)
-    return s * 0.5 + click(dur, 0.35, 0.6)
+    s = np.sin(2 * np.pi * (140 - 30 * t / dur) * t) * np.exp(-t * 45)
+    s = lowpass(s * 0.6, 900)
+    return s + click(dur, 0.3, 0.5)
 
 
 def whoosh(dur=1.0, up=True):
-    s = np.diff(np.concatenate([[0], rng.normal(0, 1, int(dur * SR))]))
+    s = rng.normal(0, 1, int(dur * SR))
+    s = lowpass(s, 1400) - lowpass(s, 380)
     e = np.linspace(0, 1, len(s)) if up else np.linspace(1, 0, len(s))
-    return s * e ** 1.7 * 0.45
+    return s * e ** 1.6 * 0.4
 
 
 # ── 打字：严格跟着画面出字的节奏（13 字符/秒，标点停顿）
@@ -84,24 +100,24 @@ def type_burst(start, seconds, cps=13, seed=0, gain=0.16):
             t += 0.18
 
 
-type_burst(0.6, 6.6, seed=1)
-type_burst(8.0, 7.6, seed=2)
-type_burst(37.8, 2.6, seed=3, gain=0.13)
+type_burst(0.5, 6.5, seed=1)
+type_burst(7.0, 6.4, seed=2)
+type_burst(31.6, 2.4, seed=3, gain=0.12)
 
 # ── 事件音效
-add(bell(1318.5, 1.3, 0.26), 2.05, 0.55)          # 第一条消息
-add(bell(1244.5, 1.2, 0.22), 9.55, 0.45)          # 第二条
-add(bell(1174.7, 1.2, 0.20), 13.05, 0.40)         # 第三条
-add(click(0.05, 0.5), 18.40, 0.55)                # 点岛
-add(whoosh(1.6), 16.0, 0.22)                      # 镜头横移
-add(whoosh(1.2), 33.2, 0.26)                      # 切回文档
-add(click(0.05, 0.4), 35.0, 0.4)                  # 复制
-add(click(0.06, 0.5), 38.0, 0.45)                 # 粘贴
-add(whoosh(1.4), 68.5, 0.22)                      # 拉远
-add(whoosh(1.2), 80.2, 0.18)                      # 收束
-add(bell(1046.5, 1.8, 0.20), 82.0)                # 品牌铃 C
-add(bell(1318.5, 1.8, 0.16), 82.18)               # G
-add(bell(1568.0, 2.0, 0.14), 82.36)               # G 高
+add(bell(880.0, 1.1, 0.26), 2.20, 0.5)          # 第一条消息
+add(bell(784.0, 1.0, 0.22), 9.40, 0.42)          # 第二条
+add(bell(698.5, 1.0, 0.20), 13.00, 0.38)         # 第三条
+add(click(0.05, 0.5), 14.20, 0.5)                # 点岛
+add(whoosh(1.6), 13.8, 0.18)                      # 镜头横移
+add(whoosh(1.2), 20.4, 0.2)                      # 切回文档
+add(click(0.05, 0.4), 28.60, 0.36)                  # 复制
+add(click(0.06, 0.5), 32.30, 0.4)                 # 粘贴
+add(whoosh(1.4), 66.8, 0.18)                      # 拉远
+add(whoosh(1.2), 71.2, 0.15)                      # 收束
+add(bell(1046.5, 1.6, 0.18), 72.4)                # 品牌铃 C
+add(bell(1318.5, 1.6, 0.15), 72.58)               # G
+add(bell(1568.0, 1.8, 0.13), 72.76)               # G 高
 
 # ── BGM：Mixkit 那首，铺满 90 秒
 bed = os.path.join(ROOT, "promo", "public", "audio", "bgm.wav")
@@ -113,10 +129,10 @@ with wave.open(bed) as w:
     if w.getnchannels() == 1:
         data = np.repeat(data, 2, axis=1)
 music = np.zeros((N, 2))
-m = data[:N] * 0.30
+m = data[:N] * 0.26
 music[: len(m)] = m
 # 落版处把音乐推上去一点
-for i in range(int(81 * SR), int(88 * SR)):
+for i in range(int(71.5 * SR), int(76 * SR)):
     music[i] *= 1.25
 
 out_mix = mix + music
@@ -125,7 +141,7 @@ out_mix = out_mix / max(peak, 1e-9) * 0.9
 fade = int(0.8 * SR)
 out_mix[-fade:] *= np.linspace(1, 0, fade)[:, None]
 
-out = os.path.join(ROOT, "promo", "out", "route90-audio.wav")
+out = os.path.join(ROOT, "promo", "out", "route90-v5-audio.wav")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 pcm = (np.clip(out_mix, -1, 1) * 32767).astype("<i2")
 with wave.open(out, "wb") as w:
