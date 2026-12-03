@@ -1,4 +1,4 @@
-; Atoll for Windows — installer (Inno Setup 6).
+﻿; Atoll for Windows — installer (Inno Setup 6).
 ;
 ;   dotnet publish DynamicIsland.csproj -c Release -r win-x64 --self-contained true -o publish/Verjot
 ;   iscc /DAppVer=1.2.1 installer\DynamicIsland.iss          -> dist\Daoji-1.2.1-setup.exe
@@ -8,7 +8,7 @@
 ; hooks and autostart, and offers to delete settings, notes and chat logins.
 
 #ifndef AppVer
-  #define AppVer "1.3.0"
+  #define AppVer "1.0.0"
 #endif
 
 [Setup]
@@ -16,10 +16,10 @@ AppId={{6D2A9B57-3C41-4E8E-9F0B-5A7C1E2D8B90}
 AppName=岛记
 AppVersion={#AppVer}
 AppVerName=岛记 {#AppVer}
-AppPublisher=Fuwni
-AppPublisherURL=https://github.com/Fuwni/dynamic-island-windows
-AppSupportURL=https://github.com/Fuwni/dynamic-island-windows/issues
-AppUpdatesURL=https://github.com/Fuwni/dynamic-island-windows/releases
+AppPublisher=Qjzn
+AppPublisherURL=https://github.com/Qjzn/dynamic-island-windows
+AppSupportURL=https://github.com/Qjzn/dynamic-island-windows/issues
+AppUpdatesURL=https://github.com/Qjzn/dynamic-island-windows/releases
 VersionInfoVersion={#AppVer}
 DefaultDirName={localappdata}\Programs\Verjot
 DisableProgramGroupPage=yes
@@ -79,7 +79,7 @@ Name: "autostart"; Description: "{cm:AutoStart}"; GroupDescription: "{cm:Extras}
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:Extras}"; Flags: unchecked
 
 [Files]
-Source: "..\publish\DynamicIsland\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\publish\Verjot\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\岛记"; Filename: "{app}\Verjot.exe"
@@ -101,10 +101,6 @@ Type: files; Name: "{autodesktop}\Atoll.lnk"
 Filename: "{app}\Verjot.exe"; Description: "{cm:LaunchProgram,岛记}"; Flags: nowait postinstall skipifsilent
 ; auto-update (setup.exe /SILENT /RELAUNCH=1): start the new version straight away
 Filename: "{app}\Verjot.exe"; Flags: nowait; Check: ShouldRelaunch
-
-[UninstallRun]
-; the app removes its Claude Code hooks and autostart entry itself
-Filename: "{app}\Verjot.exe"; Parameters: "--uninstall"; Flags: runhidden waituntilterminated; RunOnceId: "Cleanup"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
@@ -139,6 +135,8 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
+  if CurUninstallStep = usPostUninstall then
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Verjot');
   if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) then
     if MsgBox(CustomMessage('DeleteData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
     begin
