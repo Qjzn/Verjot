@@ -451,8 +451,8 @@ public partial class MainWindow
             if (_hidden) ShowIsland();
             _pinnedOpen = true;
 
-            var wecom = AppLogo(@"C://Users//Admin//AppData//Roaming//Tencent//WXWork//upgrade//WXWork.exe");
-            var wechat = AppLogo(@"C://Users//Admin//AppData//Roaming//Tencent//xwechat//update//patch//4.2.1.11//Weixin.exe");
+            var wecom = AppLogo(@"D://WXWork//WXWork.exe");
+            var wechat = AppLogo(@"D://Weixin//Weixin.exe");
             var chrome = AppLogo(@"C://Program Files//Google//Chrome//Application//chrome.exe");
 
             // ── 灌满数据：4 条通知、4 条剪贴、1 条速记、1 个进度
