@@ -27,7 +27,7 @@ public sealed class CustomTheme
     public string Island { get; set; } = "#000000";
     public string Accent { get; set; } = "#30D158";
     public string Aura { get; set; } = "none";
-    public string Scene { get; set; } = "";
+    public string Scene { get; set; } = "liquid";
 }
 
 public sealed class Settings
@@ -49,10 +49,10 @@ public sealed class Settings
 
     // look
     public bool DarkTheme { get; set; } = true;
-    public string IslandColor { get; set; } = "#000000";
+    public string IslandColor { get; set; } = "#0B0B14";
     /// <summary>Accent colour of the chosen theme ("" = the default green).</summary>
-    public string AccentColor { get; set; } = "";
-    public string ThemeId { get; set; } = "";
+    public string AccentColor { get; set; } = "#B9A4FF";
+    public string ThemeId { get; set; } = "liquid";
     /// <summary>The animated scene of a season theme: spring, summer, autumn, winter (empty: none).</summary>
     public string Scene { get; set; } = "";
     /// <summary>Your own photo inside the island (a copy is kept in the settings folder).</summary>
@@ -62,7 +62,7 @@ public sealed class Settings
     /// <summary>Jelly / ripple physics (off = calm, smooth animation).</summary>
     public bool LiquidWaves { get; set; }
     /// <summary>How strong the live waves are, 10…100.</summary>
-    public int LiquidStrength { get; set; } = 60;
+    public int LiquidStrength { get; set; } = 20;
     /// <summary>Which creature lives in the pill (see CharacterView.All).</summary>
     public string Character { get; set; } = "eyes";
     /// <summary>Edge reaches for the cursor, breathes with music, glows on events.</summary>
@@ -88,12 +88,12 @@ public sealed class Settings
     /// <summary>The middle of the idle pill: "time", "timedate" or "date".</summary>
     public string PillClock { get; set; } = "time";
     /// <summary>The right side of the idle pill: "weather", "battery" or "none".</summary>
-    public string PillRight { get; set; } = "weather";
+    public string PillRight { get; set; } = "battery";
     /// <summary>The user's order of the page tabs (names), and the ones switched off.</summary>
     public List<string> TabOrder { get; set; } = [];
     public List<string> HiddenTabs { get; set; } = [];
     /// <summary>How round the corners are, 0 (nearly square) … 100 (a pill).</summary>
-    public int Roundness { get; set; } = 100;
+    public int Roundness { get; set; } = 90;
     /// <summary>How solid the folded island is while the cursor is away, 30 … 100 percent.</summary>
     public int IdleOpacity { get; set; } = 100;
     /// <summary>The shadow under the island.</summary>
@@ -106,7 +106,7 @@ public sealed class Settings
     public bool Clock12 { get; set; }
     public bool ClockSeconds { get; set; }
     /// <summary>How long the cursor rests on the pill before it opens, in milliseconds.</summary>
-    public int HoverDelay { get; set; } = 100;
+    public int HoverDelay { get; set; } = 300;
     /// <summary>The chime of a finished timer, a reminder, an event.</summary>
     public bool Sounds { get; set; } = true;
     /// <summary>The welcome steps have been shown. On from the start in Verjot (they are Atoll's).</summary>
@@ -133,7 +133,7 @@ public sealed class Settings
     /// <summary>Programs (exe names without .exe) in front of which the island hides.</summary>
     public List<string> HideInApps { get; set; } = [];
     /// <summary>Shortcut that opens / folds the island: "Ctrl+Alt+O", "Ctrl+Alt+A", "Alt+Q", "Ctrl+Shift+Space" or "" (off).</summary>
-    public string OpenHotkey { get; set; } = "Ctrl+Alt+O";
+    public string OpenHotkey { get; set; } = "";
 
 
     /// <summary>Where each liked track was playing (a service's name, see MusicSources): a click opens it there.</summary>
@@ -143,7 +143,7 @@ public sealed class Settings
     /// <summary>Tint strength over the frosted glass, 20…100 %.</summary>
     public int GlassTint { get; set; } = 72;
     /// <summary>Liquid glass: from clear (0) to nearly opaque (100). Its own value: GlassTint belongs to the other themes.</summary>
-    public int LiquidTint { get; set; } = 50;
+    public int LiquidTint { get; set; } = 35;
     /// <summary>The same for the "Полупрозрачная" and "Матовая" themes.</summary>
     public int ClearTint { get; set; } = 70;
     public int MatteTint { get; set; } = 50;
@@ -155,7 +155,7 @@ public sealed class Settings
     public bool Bouncy { get; set; } = true;
     public bool FastAnimations { get; set; }
     /// <summary>Header: "hover" = page dots that turn into icons under the cursor, "always" = icons.</summary>
-    public string TabIcons { get; set; } = "hover";
+    public string TabIcons { get; set; } = "always";
     public int Version { get; set; }
 
     // live activities & extras
@@ -166,9 +166,9 @@ public sealed class Settings
     public bool Karaoke { get; set; } = true;
     /// <summary>The clipboard history is kept on disk, so it is there again after a restart.</summary>
     public bool ClipHistory { get; set; } = true;
-    public string BookmarkHotkey { get; set; } = "Ctrl+Alt+K";
-    public string HideHotkey { get; set; } = "Ctrl+Alt+I";
-    public string ThemeHotkey { get; set; } = "Ctrl+Alt+T";
+    public string BookmarkHotkey { get; set; } = "";
+    public string HideHotkey { get; set; } = "";
+    public string ThemeHotkey { get; set; } = "";
     public string MeetingHotkey { get; set; } = "Ctrl+Alt+L";
     public string NoteHotkey { get; set; } = "Ctrl+Alt+J";
     public string RestMode { get; set; } = "idle";
