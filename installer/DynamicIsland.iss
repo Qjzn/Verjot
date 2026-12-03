@@ -40,6 +40,7 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 CloseApplications=no
 ShowLanguageDialog=auto
+LanguageDetectionMethod=uilanguage
 LicenseFile=..\LICENSE
 
 [Languages]
@@ -49,7 +50,7 @@ Name: "uk"; MessagesFile: "compiler:Languages\Ukrainian.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
-Name: "zh"; MessagesFile: "compiler:Default.isl"
+Name: "zh"; MessagesFile: "languages\ChineseSimplified.isl"
 
 [CustomMessages]
 en.AutoStart=Start Verjot with Windows
