@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Text;
 
@@ -215,6 +215,43 @@ internal static class VerjotFiles
     }
 
     /// <summary>The meetings on disk, newest first: their folder and the MP3 in it (null when the export failed).</summary>
+    /// <summary>
+    /// A meeting's display name. The folder is "Verjot202612031745" by default; a name the user typed lives in
+    /// "name.txt" inside it, and a folder renamed by hand ("Verjot202612031745-周会") also carries one.
+    /// </summary>
+    public static string MeetingTitle(string folder)
+    {
+        try
+        {
+            string named = Path.Combine(folder, "name.txt");
+            if (File.Exists(named))
+            {
+                string text = File.ReadAllText(named).Trim();
+                if (text.Length > 0) return text.Length > 60 ? text[..60] : text;
+            }
+        }
+        catch (Exception ex) { Log.Write("meeting title: " + ex.GetType().Name); }
+
+        string name = Path.GetFileName(folder);
+        if (name.StartsWith("Verjot", StringComparison.OrdinalIgnoreCase)) name = name[6..];
+        if (name.Length >= 12 && name[..12].All(char.IsDigit)) name = name[12..];
+        name = name.Trim(' ', '-', '_');
+        return name.Length > 0 ? name : "";
+    }
+
+    /// <summary>Gives a meeting a name (empty clears it back to the folder's own).</summary>
+    public static void RenameMeeting(string folder, string title)
+    {
+        try
+        {
+            string named = Path.Combine(folder, "name.txt");
+            title = title.Trim();
+            if (title.Length == 0) { if (File.Exists(named)) File.Delete(named); return; }
+            File.WriteAllText(named, title.Length > 60 ? title[..60] : title, Utf8);
+        }
+        catch (Exception ex) { Log.Write("meeting rename: " + ex.GetType().Name + ": " + ex.Message); }
+    }
+
     public static List<(string Folder, string Name, string? Mp3)> RecentMeetings(int count)
     {
         var found = new List<(string, string, string?)>();

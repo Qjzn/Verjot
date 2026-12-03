@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -50,6 +50,7 @@ public partial class MainWindow
     {
         if (_meeting.IsRecording || _meeting.Current == MeetingRecorder.Stage.Saving) return;
         if (_hidden) ShowIsland();
+        _meetingTitle = ForegroundTitle();
         if (!_meeting.Start(out var problem))
         {
             ShowToast("\uE720", V.T("无法开始录音", "Can't start recording"), problem, ms: 6000, keep: true);
@@ -72,7 +73,13 @@ public partial class MainWindow
                 break;
             case MeetingRecorder.Outcome.Saved:
                 string mp3 = _meeting.OutputFile ?? "";
-                ShowToast("\uE720", V.T("会议已保存", "Meeting saved"), V.T("点这里播放", "Click to play") + " · " + Path.GetFileName(mp3),
+                string dir = Path.GetDirectoryName(mp3) ?? _meeting.Folder;
+                if (_meetingTitle.Length > 0)
+                    try { VerjotFiles.RenameMeeting(dir, _meetingTitle); }
+                    catch (Exception ex) { Log.Write("meeting title: " + ex.GetType().Name); }
+                string shown = VerjotFiles.MeetingTitle(dir);
+                if (shown.Length == 0) shown = Path.GetFileName(mp3);
+                ShowToast("\uE720", V.T("会议已保存", "Meeting saved"), V.T("点这里播放", "Click to play") + " · " + shown,
                     () => PlayMeeting(mp3), ms: 9000, keep: true);
                 break;
             case MeetingRecorder.Outcome.Failed:
@@ -132,31 +139,19 @@ public partial class MainWindow
         RenderRecentMeetings();
     }
 
-    /// <summary>The meetings on disk, the latest three (192 kbps: 24 KB to the second).</summary>
+    /// <summary>The meetings on disk, the latest three: name, then time and length (192 kbps: 24 KB to the second).</summary>
     private void RenderRecentMeetings()
     {
         MeetRecentList.Children.Clear();
         foreach (var (folder, name, mp3) in VerjotFiles.RecentMeetings(3))
         {
-            string when = name.Length >= 18 && DateTime.TryParseExact(name.Substring(6, 12), "yyyyMMddHHmm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at)
-                ? at.ToString("MM-dd HH:mm") : name;
-            string info = mp3 == null ? V.T("没有 MP3", "no MP3")
-                : Clock(TimeSpan.FromSeconds(new FileInfo(mp3).Length * 8 / 192000)) + " · MP3";
-            var grid = new Grid { ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() } };
-            grid.Children.Add(new TextBlock { Text = when, FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
-            var detail = new TextBlock { Text = info, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(10, 0, 0, 0) };
-            detail.SetResourceReference(TextBlock.ForegroundProperty, "Fg2");
-            Grid.SetColumn(detail, 1);
-            grid.Children.Add(detail);
-            var row = new Border { Style = (Style)FindResource("Tile"), Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 0, 6), Cursor = Cursors.Hand, Child = grid };
-            string folderPath = folder, mp3Path = mp3;
-            row.ToolTip = mp3 != null ? V.T("点击播放", "Click to play") : V.T("点击打开文件夹", "Click to open the folder");
-            row.MouseLeftButtonUp += (_, _) =>
-            {
-                if (mp3Path != null) PlayMeeting(mp3Path);
-                else Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folderPath}\"") { UseShellExecute = true });
-            };
-            MeetRecentList.Children.Add(row);
+            DateTime? at = name.Length >= 18 && DateTime.TryParseExact(name.Substring(6, 12), "yyyyMMddHHmm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+                ? parsed : null;
+            string title = VerjotFiles.MeetingTitle(folder);
+            if (title.Length == 0) title = V.T("会议", "Meeting");
+            string when = at?.ToString("MM-dd HH:mm") ?? name;
+            string length = mp3 == null ? V.T("没有 MP3", "no MP3") : Clock(TimeSpan.FromSeconds(new FileInfo(mp3).Length * 8 / 192000));
+            RenderMeetingRow(folder, mp3, title, $"{when} · {length}");
         }
         if (MeetRecentList.Children.Count == 0)
         {
@@ -172,6 +167,95 @@ public partial class MainWindow
             empty.SetResourceReference(TextBlock.ForegroundProperty, "Fg2");
             MeetRecentList.Children.Add(empty);
         }
+    }
+
+
+    /// <summary>One row: the name on top, the time and the length under it. Right-click renames, click plays.</summary>
+    private void RenderMeetingRow(string folder, string? mp3, string title, string detail)
+    {
+        var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left };
+        var nameText = new TextBlock
+        {
+            Text = title, FontSize = 13, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Left,
+            TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260, HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        var sub = new TextBlock { Text = detail, FontSize = 11.5, Margin = new Thickness(0, 1, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        sub.SetResourceReference(TextBlock.ForegroundProperty, "Fg2");
+        stack.Children.Add(nameText);
+        stack.Children.Add(sub);
+
+        var row = new Border
+        {
+            Style = (Style)FindResource("Tile"), Padding = new Thickness(12, 6, 12, 6),
+            Margin = new Thickness(0, 0, 0, 6), Cursor = Cursors.Hand, Child = stack,
+        };
+        row.ToolTip = mp3 != null ? V.T("点击播放 · 右键重命名", "Click to play · right-click to rename")
+                                  : V.T("点击打开文件夹 · 右键重命名", "Click to open the folder · right-click to rename");
+        row.MouseLeftButtonUp += (_, _) =>
+        {
+            if (mp3 != null) PlayMeeting(mp3);
+            else Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+        };
+
+        var menu = new ContextMenu();
+        var rename = new MenuItem { Header = V.T("重命名…", "Rename…") };
+        rename.Click += (_, _) => BeginRenameMeeting(folder, mp3, stack, title);
+        menu.Items.Add(rename);
+        row.ContextMenu = menu;
+
+        MeetRecentList.Children.Add(row);
+    }
+
+    /// <summary>Renames in place: a text box over the name, Enter saves, Esc keeps the old one.</summary>
+    private void BeginRenameMeeting(string folder, string? mp3, StackPanel stack, string current)
+    {
+        if (stack.Children[0] is not TextBlock nameText) return;
+        var box = new TextBox
+        {
+            Text = current, FontSize = 13, Padding = new Thickness(4, 1, 4, 1),
+            MinWidth = 160, MaxWidth = 250,
+        };
+        stack.Children.RemoveAt(0);
+        stack.Children.Insert(0, box);
+        box.Focus();
+        box.SelectAll();
+
+        bool done = false;
+        void Finish(bool save)
+        {
+            if (done) return;
+            done = true;
+            if (save) VerjotFiles.RenameMeeting(folder, box.Text);
+            RenderRecentMeetings();
+        }
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter) { e.Handled = true; Finish(true); }
+            else if (e.Key == Key.Escape) { e.Handled = true; Finish(false); }
+        };
+        box.LostKeyboardFocus += (_, _) => Finish(true);
+        _ = mp3;
+    }
+
+
+    private string _meetingTitle = "";
+
+    /// <summary>The title of the window that was in front when recording started — a decent name for free.</summary>
+    private static string ForegroundTitle()
+    {
+        try
+        {
+            IntPtr h = Native.GetForegroundWindow();
+            if (h == IntPtr.Zero) return "";
+            var sb = new System.Text.StringBuilder(256);
+            if (Native.GetWindowText(h, sb, sb.Capacity) == 0) return "";
+            string t = sb.ToString().Trim();
+            if (t.Length == 0) return "";
+            // "腾讯会议 - 每周例会" → keep it whole; drop the app's own suffix noise
+            t = t.Replace(" - Google Chrome", "").Replace(" - Microsoft\u200b Edge", "").Trim();
+            return t.Length > 40 ? t[..40] : t;
+        }
+        catch { return ""; }
     }
 
     /// <summary>Every 250 ms: the meeting in the pill and on its page.</summary>
