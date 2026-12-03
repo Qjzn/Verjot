@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -142,6 +142,7 @@ public partial class MainWindow : Window
 
     private async Task OnLoadedAsync(string[] args)
     {
+        Services.Settings.MergeLegacyFolder();
         // first run: one standing toast that teaches the three keys a new user needs
         if (Settings.FirstRun)
             ShowToast("\uE720", V.T("岛记已就绪", "Atoll is ready"),
@@ -321,14 +322,6 @@ public partial class MainWindow : Window
                 if (action == "record")
                 {
                     await RecordRunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
-                    Application.Current.Shutdown();
-                    return;
-                }
-                if (action == "promo")
-                {
-                    await PromoRunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath(),
-                                        args.ElementAtOrDefault(r + 3) ?? System.IO.Path.GetTempPath(),
-                                        int.TryParse(args.ElementAtOrDefault(r + 4), out var sc) ? sc : 100);
                     Application.Current.Shutdown();
                     return;
                 }

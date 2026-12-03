@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Microsoft.Win32;
 
 namespace DynamicIsland.Services;
@@ -49,7 +49,7 @@ public static class PrivacyMonitor
             }
         }
         catch (Exception ex) { Log.Error("privacy monitor", ex); }
-        return apps.Where(a => !a.Equals("DynamicIsland", StringComparison.OrdinalIgnoreCase)).Distinct().ToList();
+        return apps.Where(a => !a.Equals("DynamicIsland", StringComparison.OrdinalIgnoreCase) && !a.Equals("Verjot", StringComparison.OrdinalIgnoreCase)).Distinct().ToList();
     }
 
     private static bool Active(RegistryKey? k)

@@ -179,7 +179,7 @@ drag the island anywhere or **flick it up** to hide it; it hides itself in games
 3. Windows may show a blue **"Windows protected your PC"** window because the app isn't signed with a paid certificate.
    Click **More info → Run anyway**. You only need to do this once.
 
-**Portable (no installation)**: download `DynamicIsland-…-win-x64.zip`, unzip it anywhere and run `DynamicIsland.exe`.
+**Portable (no installation)**: download `Verjot-1.0.0-portable.zip`, unzip it anywhere and run `Verjot.exe`.
 
 > You don't need to install .NET: everything is included.
 
@@ -274,8 +274,8 @@ The island collects nothing and has no telemetry. Network requests happen only f
 | Chat | the chat site you picked | what you type into the chat |
 | Calendar | your ICS link | — |
 
-OCR, QR codes, screen recording and the clipboard work **locally**. Settings and notes are in `%APPDATA%\DynamicIsland`,
-chat logins in `%LOCALAPPDATA%\DynamicIsland\WebView2`, the error log in `%LOCALAPPDATA%\DynamicIsland\log.txt`.
+OCR, QR codes, screen recording and the clipboard work **locally**. Settings and notes are in `%APPDATA%\Verjot`,
+chat logins in `%LOCALAPPDATA%\Verjot\WebView2`, the error log in `%LOCALAPPDATA%\Verjot\log.txt`.
 Nothing personal is shipped in the release: a fresh install starts with no city, no accounts and default settings.
 
 Security measures are described in **[SECURITY.md](SECURITY.md)**: a secret-protected local bridge for Claude Code, links limited to http/https,
@@ -310,7 +310,7 @@ Nothing can be drawn over *exclusive* fullscreen games; switch the game to borde
 
 **Messenger notifications don't appear.** The messenger must show Windows notifications, and Windows must allow notification access.
 
-**A shortcut doesn't work.** Another program already uses it; the reason is written to `%LOCALAPPDATA%\DynamicIsland\log.txt`.
+**A shortcut doesn't work.** Another program already uses it; the reason is written to `%LOCALAPPDATA%\Verjot\log.txt`.
 
 ---
 
@@ -327,18 +327,18 @@ dotnet run -c Release
 A self-contained build to share (users don't need .NET):
 
 ```bash
-dotnet publish -c Release -r win-x64 --self-contained true -o publish/DynamicIsland
+dotnet publish -c Release -r win-x64 --self-contained true -o publish/Verjot
 ```
 
 The screenshots in this README are made by the app itself from demo data (no real accounts or locations):
 
 ```bash
-DynamicIsland.exe --snapshot docs/screenshots
+Verjot.exe --snapshot docs/screenshots
 ```
 
 ### Code signing
 
-The GitHub Actions build signs `DynamicIsland.exe`, `DynamicIsland.dll` and the installer with Authenticode when the
+The GitHub Actions build signs `Verjot.exe`, `Verjot.dll` and the installer with Authenticode when the
 repository has a code-signing certificate in its secrets; without them it builds unsigned, as before. To turn it on,
 in **Settings → Secrets and variables → Actions** add:
 
@@ -349,7 +349,7 @@ in **Settings → Secrets and variables → Actions** add:
 | `SIGN_TIMESTAMP_URL` | optional: your certificate authority's RFC 3161 timestamp server (default `http://timestamp.digicert.com`) |
 
 The certificate is written to the runner's temp folder only for the signing steps and deleted afterwards; it is never
-uploaded with the artifacts. Check a build with `signtool verify /pa /v DynamicIsland.exe` or in the file's
+uploaded with the artifacts. Check a build with `signtool verify /pa /v Verjot.exe` or in the file's
 Properties → Digital Signatures. A certificate kept in a cloud HSM (Azure Trusted Signing and the like) needs that
 service's own signing step instead of `signtool /f`.
 

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -274,6 +274,53 @@ public sealed class Settings
         "Verjot", "settings.json");
 
     private const int CurrentVersion = 4;
+    /// <summary>Documents\Verbit → Documents\Verjot (the folder was renamed in 1.0.0).</summary>
+    private static string FixLegacyPath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return path;
+        if (path.IndexOf("Verbit", StringComparison.OrdinalIgnoreCase) < 0) return path;
+        Log.Write("settings: legacy folder path rewritten: " + path);
+        return System.Text.RegularExpressions.Regex.Replace(path, @"Verbit", "Verjot",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    }
+
+    /// <summary>
+    /// Older builds wrote recording folders into Documents\Verbit. If that folder holds nothing but our own
+    /// "Verjot*" folders, move them next to the current ones and drop the empty leftover — so the ghost folder
+    /// stops appearing. Anything else in there means it is the user's, and is left untouched.
+    /// </summary>
+    public static void MergeLegacyFolder()
+    {
+        try
+        {
+            string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            string legacy = Path.Combine(docs, "Verbit", "");
+            string current = Path.Combine(docs, "Verjot");
+            if (!Directory.Exists(legacy)) return;
+            var entries = Directory.GetFileSystemEntries(legacy);
+            if (entries.Any(e => !Path.GetFileName(e).StartsWith("Verjot", StringComparison.OrdinalIgnoreCase)))
+            {
+                Log.Write("legacy folder: Verbit has foreign entries, left alone");
+                return;
+            }
+            Directory.CreateDirectory(current);
+            int moved = 0;
+            foreach (var e in entries)
+            {
+                string target = Path.Combine(current, Path.GetFileName(e));
+                if (Directory.Exists(target) || File.Exists(target)) continue;
+                if (Directory.Exists(e)) Directory.Move(e, target); else File.Move(e, target);
+                moved++;
+            }
+            if (Directory.GetFileSystemEntries(legacy).Length == 0) Directory.Delete(legacy);
+            Log.Write($"legacy folder: merged {moved} item(s) from Documents\\Verbit");
+        }
+        catch (Exception ex)
+        {
+            Log.Write("legacy folder: " + ex.GetType().Name + ": " + ex.Message);
+        }
+    }
+
 
     internal static Settings Load()
     {
@@ -302,6 +349,12 @@ public sealed class Settings
             if (s.GeminiVoiceApiKey.Length == 0) s.GeminiVoiceApiKey = plainKey;
             s.Save();   // written again without the plain key
         }
+
+        // up to 1.0.0 the default folder was called "Verbit": settings carried it forward and every start
+        // recreated the folder. Rewrite such paths and fold the leftovers into the real folder.
+        s.VerjotFolder = FixLegacyPath(s.VerjotFolder);
+        s.NotesFolder = FixLegacyPath(s.NotesFolder);
+        s.MeetingsFolder = FixLegacyPath(s.MeetingsFolder);
 
         if (existed) s.Onboarded = true;   // people who already use it never get the welcome steps
         if (s.Version < CurrentVersion)

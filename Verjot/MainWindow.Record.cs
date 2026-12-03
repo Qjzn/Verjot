@@ -79,8 +79,12 @@ public partial class MainWindow
         };
         keep.Start();
         _settings.Docked = true;
+        _settings.CenterX = null;          // 主屏
+        _settings.Top = null;
         ApplyDock(animate: false);
+        { var w0 = Window.GetWindow(Island); if (w0 != null) { w0.Left = 0; w0.Top = 0; } }
         AlignIsland();
+        Say($"island at {Island.PointToScreen(new Point(0, 0))} size {Island.ActualWidth:0}x{Island.ActualHeight:0}");
 
         var wecom = AppLogo(@"C:\Users\Admin\AppData\Roaming\Tencent\WXWork\upgrade\WXWork.exe");
         var wechat = AppLogo(@"C:\Users\Admin\AppData\Roaming\Tencent\xwechat\update\patch\4.2.1.11\Weixin.exe");

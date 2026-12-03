@@ -34,7 +34,7 @@ public static class MagCapture
     // marker is written before the first grab and removed after a few good ones or on a normal exit. Still there
     // at the next start means the last run died in here: the magnifier stays off (solid glass while the island
     // is visible to capture) until the user asks to try again on the Check page.
-    private static string GuardDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DynamicIsland");
+    private static string GuardDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Verjot");
     private static string PendingFile => Path.Combine(GuardDir, "magnifier.pending");
     private static string DisabledFile => Path.Combine(GuardDir, "magnifier.disabled");
     private const int GoodGrabsToTrust = 20;

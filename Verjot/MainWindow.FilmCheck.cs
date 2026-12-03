@@ -514,6 +514,14 @@ public partial class MainWindow
             await Task.Delay(1100);
             await Shot("expanded-meeting");
 
+            // ── 拍：设置页（浅色）与切到深色之后
+            TabSettings.IsChecked = false; await Task.Delay(60); TabSettings.IsChecked = true;
+            await Task.Delay(1400);
+            await Shot("settings-light");
+            DarkSwitch_Click(DarkSwitch, new RoutedEventArgs());
+            await Task.Delay(1500);
+            await Shot("settings-dark");
+
             // ── 拍：Toast · 剪贴板 / 进度 / 会议（岛上的实时状态）
             TabClip.IsChecked = true;
             await Task.Delay(800);

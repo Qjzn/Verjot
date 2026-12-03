@@ -1,4 +1,4 @@
-﻿; Atoll for Windows — installer (Inno Setup 6).
+﻿; 岛记 (Verjot) for Windows — installer (Inno Setup 6).
 ;
 ;   dotnet publish DynamicIsland.csproj -c Release -r win-x64 --self-contained true -o publish/Verjot
 ;   iscc /DAppVer=1.2.1 installer\DynamicIsland.iss          -> dist\Daoji-1.2.1-setup.exe
@@ -54,10 +54,10 @@ Name: "zh"; MessagesFile: "languages\ChineseSimplified.isl"
 
 [CustomMessages]
 en.AutoStart=Start Verjot with Windows
-ru.AutoStart=Запускать Atoll вместе с Windows
-uk.AutoStart=Запускати Atoll разом із Windows
-es.AutoStart=Iniciar Atoll con Windows
-de.AutoStart=Atoll mit Windows starten
+ru.AutoStart=Запускать 岛记 вместе с Windows
+uk.AutoStart=Запускати 岛记 разом із Windows
+es.AutoStart=Iniciar 岛记 con Windows
+de.AutoStart=岛记 mit Windows starten
 pt.AutoStart=Iniciar o Verjot com o Windows
 zh.AutoStart=开机时启动岛记
 en.DeleteData=Also delete your settings, notes and chat logins?
