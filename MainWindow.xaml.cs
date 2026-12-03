@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -145,10 +145,15 @@ public partial class MainWindow : Window
         Services.Settings.MergeLegacyFolder();
         // first run: one standing toast that teaches the three keys a new user needs
         if (Settings.FirstRun)
+        {
+            // 默认只绑了两个键：说的是它们，不是不存在的 Ctrl+Alt+O
             ShowToast("\uE720", V.T("岛记已就绪", "Verjot is ready"),
-                V.T("Ctrl+Alt+O 打开 · Ctrl+Alt+J 速记 · Ctrl+Alt+L 录音（都可在设置里改）",
-                    "Ctrl+Alt+O open · Ctrl+Alt+J note · Ctrl+Alt+L record (all changeable in settings)"),
-                ms: 15000, keep: true, force: true);
+                V.T("Ctrl+Alt+J 速记 · Ctrl+Alt+L 会议录音（设置里可改）",
+                    "Ctrl+Alt+J note · Ctrl+Alt+L meeting (changeable in settings)"),
+                ms: 14000, keep: true, force: true);
+            // 第一张卡看完，再讲"还差三处设置"——一次讲完没人看得住
+            _ = SetupHintLaterAsync();
+        }
         bool rescued = StartupGuard.PreviousFailed && _settings.LiteGraphics != true;
         if (rescued)
         {
@@ -316,6 +321,12 @@ public partial class MainWindow : Window
                 if (action == "rec")
                 {
                     await FilmScreenRunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "setup")
+                {
+                    await SetupShotsAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
                     Application.Current.Shutdown();
                     return;
                 }
@@ -1579,6 +1590,25 @@ public partial class MainWindow : Window
     /// <param name="keep">A notification (a message, Claude, a timer, a download…), not an answer to what the user just
     /// did: it also goes on the Home page's stack, shown or not.</param>
     /// <param name="force">Show even while the island is hidden (the "how to get it back" hint).</param>
+    /// <summary>
+    /// The three switches a new user has to find on their own: notification access (Windows asks once), WeChat's
+    /// "show message details" (otherwise only "new message" arrives) and the microphone. Shown once, on first run.
+    /// </summary>
+    private async Task SetupHintLaterAsync()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(15));
+        if (!Settings.FirstRun) return;
+        ShowToast("\uE7BA", V.T("还差三处设置", "Three switches to flip"),
+            V.T("① 通知权限 ② 微信消息详情 ③ 麦克风 · 点这里开通知",
+                "1 notification access  2 WeChat details  3 microphone · click here"),
+            onClick: () =>
+            {
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:privacy-notifications") { UseShellExecute = true }); }
+                catch { }
+            },
+            ms: 22000, keep: true);
+    }
+
     public void ShowToast(string glyph, string title, string? text, Action? onClick = null, Brush? badge = null, int ms = 2600, bool keep = false, bool force = false)
     {
         if (_mode == Mode.Claude || (_hidden && !force)) return;
