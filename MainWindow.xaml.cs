@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -316,6 +316,12 @@ public partial class MainWindow : Window
                 if (action == "rec")
                 {
                     await FilmScreenRunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "icons")
+                {
+                    await IconCheckAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
                     Application.Current.Shutdown();
                     return;
                 }

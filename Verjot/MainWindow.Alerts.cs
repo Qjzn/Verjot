@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -150,10 +150,15 @@ public partial class MainWindow
     private void AddBlinkNotice(string process, IntPtr window, NoticeSource? source, string name)
     {
         Native.GetWindowThreadProcessId(window, out uint pid);
+        string? exe = Native.ProcessPath(pid);
         _alerts.Add(new Notice
         {
             Id = Interlocked.Increment(ref _alertIds),
-            Sender = new Sender { Name = name, Process = process, Source = source ?? NoticeSource.Other, ExePath = Native.ProcessPath(pid) },
+            Sender = new Sender
+            {
+                Name = name, Process = process, Source = source ?? NoticeSource.Other, ExePath = exe,
+                Logo = exe is { Length: > 0 } ? Services.SenderResolver.IconOf(exe) : null,   // 真实应用图标，而不是字形兜底
+            },
             HasBody = false, Window = window, At = DateTime.Now,
         });
     }

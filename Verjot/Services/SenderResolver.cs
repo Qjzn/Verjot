@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Runtime.InteropServices;
@@ -10,6 +10,24 @@ namespace DynamicIsland.Services;
 
 internal static class SenderResolverNative {
     [DllImport("gdi32.dll")] internal static extern bool DeleteObject(IntPtr h);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    internal struct ShFileInfo
+    {
+        internal IntPtr hIcon;
+        internal int iIcon;
+        internal uint dwAttributes;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] internal string szDisplayName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)] internal string szTypeName;
+    }
+
+    internal const uint SHGFI_ICON = 0x000000100;
+    internal const uint SHGFI_LARGEICON = 0x000000000;
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    internal static extern IntPtr SHGetFileInfo(string path, uint attributes, ref ShFileInfo info, uint size, uint flags);
+
+    [DllImport("user32.dll")] internal static extern bool DestroyIcon(IntPtr icon);
 }
 
 public enum NoticeSource { WeChat, WeCom, System, Other }
@@ -140,8 +158,45 @@ internal static class SenderResolver
         return _pids = map;
     }
 
-    /// <summary>The icon Windows shows for a program.</summary>
+    private static readonly Dictionary<string, ImageSource?> IconCache = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The icon Windows shows for a program (large first: 32 px reads better in the list than 16).</summary>
     public static ImageSource? IconOf(string path)
+    {
+        if (string.IsNullOrEmpty(path)) return null;
+        lock (Gate)
+            if (IconCache.TryGetValue(path, out var cached)) return cached;
+
+        ImageSource? result = IconOfShell(path) ?? IconOfExe(path);
+        lock (Gate) IconCache[path] = result;
+        return result;
+    }
+
+    /// <summary>The shell's icon for the file — right even when the icon lives in a resource DLL.</summary>
+    private static ImageSource? IconOfShell(string path)
+    {
+        var info = new SenderResolverNative.ShFileInfo { szDisplayName = "", szTypeName = "" };
+        IntPtr list = SenderResolverNative.SHGetFileInfo(path, 0, ref info, (uint)Marshal.SizeOf<SenderResolverNative.ShFileInfo>(),
+            SenderResolverNative.SHGFI_ICON | SenderResolverNative.SHGFI_LARGEICON);
+        if (list == IntPtr.Zero || info.hIcon == IntPtr.Zero) return null;
+        try
+        {
+            using var icon = System.Drawing.Icon.FromHandle(info.hIcon);
+            using var bitmap = icon.ToBitmap();
+            var h = bitmap.GetHbitmap();
+            try
+            {
+                var source = Imaging.CreateBitmapSourceFromHBitmap(h, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                source.Freeze();
+                return source;
+            }
+            finally { SenderResolverNative.DeleteObject(h); }
+        }
+        catch { return null; }
+        finally { SenderResolverNative.DestroyIcon(info.hIcon); }
+    }
+
+    private static ImageSource? IconOfExe(string path)
     {
         try
         {
