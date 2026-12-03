@@ -33,3 +33,7 @@ artifacts/
 refs/
 dist/*.mp4
 dist/*.zip
+
+# tooling
+promo/node_modules/
+promo/out/
