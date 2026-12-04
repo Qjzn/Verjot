@@ -178,7 +178,7 @@ public partial class MainWindow
     private void RenderAlerts()
     {
         var items = _alerts.Items.Where(MatchesFilter).ToList();
-        NotifyList.Show(items);
+        NotifyCount.Text = V.T($"未读 {_alerts.Unread} · 共 {_alerts.Items.Count} 条", $"{_alerts.Unread} unread · {_alerts.Items.Count} total");
         NotifyEmpty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         NotifyEmpty.Text = _toasts.Available ? V.T("还没有通知", "No notifications yet")
             : V.T("还没有通知 — 通知读取没有开启，见上面的提示", "No notifications yet — reading is off, see above");
@@ -376,10 +376,13 @@ public partial class MainWindow
             // 3. a packaged program: Windows' own way, the one a toast's click uses
             if (how == null && WindowsFocus.ActivateApp(n.Sender.Aumid)) how = "package";
 
-            // 4. the program itself, but only when it is not running (a second copy would help nobody)
-            if (how == null && n.Sender.ExePath is { Length: > 0 } exe && File.Exists(exe) && !IsRunning(n.Sender.Process) && TryStart(exe)) how = "exe";
+            // 4. the program itself. Even when it IS running, starting it again is safe for every
+            // single-instance app (WeChat, WeCom, Telegram): the second start just brings the window up —
+            // and that beats a dead end when the tray window could not be found by name.
+            if (how == null && n.Sender.ExePath is { Length: > 0 } exe && File.Exists(exe) && TryStart(exe)) how = "exe";
 
             if (how == null) ShowToast("\uE7BA", V.T("没能打开", "Could not open"), n.Sender.Name, ms: 3200);
+            else if (_mode is Mode.Compact or Mode.Toast) ShowToast("\uE720", V.T("已打开", "Opened"), n.Sender.Name, ms: 1500);
         }
         catch (Exception ex) { Log.Write("alerts: open: " + ex.GetType().Name + ": " + ex.Message); }
         Log.Write($"alert open: {n.Sender.Name} -> {how ?? "nothing"}");

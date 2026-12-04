@@ -283,6 +283,8 @@
                   </StackPanel>
                 </Border>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                  <TextBlock x:Name="NotifyCount" VerticalAlignment="Center" Margin="0,0,10,0"
+                             Style="{StaticResource Muted}" FontSize="11.5"/>
                   <Button x:Name="NotifyClear" Style="{StaticResource GhostPill}" Margin="4,0,0,0" Click="NotifyClear_Click"/>
                 </StackPanel>
               </DockPanel>
