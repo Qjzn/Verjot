@@ -6,7 +6,7 @@
         Width="900" Height="720"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" ShowActivated="False"
-        FontFamily="Segoe UI Variable Text, Segoe UI" Foreground="{DynamicResource Fg}"
+        FontFamily="Microsoft YaHei UI, Segoe UI Variable Text, Segoe UI" Foreground="{DynamicResource Fg}"
         TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
 
   <Grid x:Name="Root">
@@ -177,7 +177,7 @@
               </Border>
               <TextBlock x:Name="ToastApp" FontSize="10.5" Foreground="{DynamicResource Fg3}" VerticalAlignment="Center"/>
             </StackPanel>
-            <TextBlock x:Name="ToastTitle" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="ToastTitle" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="330"/>
             <TextBlock x:Name="ToastText" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxHeight="32"/>
           </StackPanel>
           <Border Grid.Row="1" Grid.ColumnSpan="2" x:Name="ToastLife" Height="2" Margin="48,5,48,0" CornerRadius="1"
@@ -393,7 +393,7 @@
                           Click="DiagCopy_Click" Content="复制诊断"/>
                 </StackPanel>
               </Grid>
-              <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" MaxHeight="380" Margin="0" VerticalScrollBarVisibility="Hidden">
+              <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" MaxHeight="380" Margin="0" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel x:Name="SettingsSections">
 <StackPanel Tag="外观与主题">
                     <TextBlock Style="{StaticResource Caption}" Text="外观与主题" Margin="4,0,0,6"/>

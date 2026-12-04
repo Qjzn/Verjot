@@ -17,16 +17,16 @@ namespace DynamicIsland.Services;
 /// </summary>
 internal sealed class TrayMenu : Forms.ContextMenuStrip
 {
-    private const int RowHeight = 34;      // one command
-    private const int RuleHeight = 20;     // the gap a separator lives in
-    private const int EdgePad = 10;        // breathing room above the first and below the last row
-    private const int TextIndent = 22;     // text starts here, and the same space is kept on the right
-    private const int KeyGap = 18;         // least space between a label and its shortcut
-    private const int MinWidth = 168;      // the card never gets narrower than this
-    private const int MaxWidth = 360;
-    private const int FontPx = 15;
+    private const int RowHeight = 30;      // one command
+    private const int RuleHeight = 16;     // the gap a separator lives in
+    private const int EdgePad = 8;        // breathing room above the first and below the last row
+    private const int TextIndent = 20;     // text starts here, and the same space is kept on the right
+    private const int KeyGap = 14;         // least space between a label and its shortcut
+    private const int MinWidth = 150;      // the card never gets narrower than this
+    private const int MaxWidth = 320;
+    private const int FontPx = 14;
     private const int KeyFontPx = 13;
-    private const int CornerRadius = 12;
+    private const int CornerRadius = 10;
 
     private readonly TrayMenuRenderer _renderer = new();
     private Drawing.Font? _font, _keyFont;

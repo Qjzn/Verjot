@@ -165,7 +165,7 @@ public partial class MainWindow : Window
         up.Tick += (_, _) => { up.Stop(); StartupGuard.Done(); };
         up.Start();
         // hovering a tab opens its page: act inside the tab, not through menus
-        var hoverTab = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(280) };
+        var hoverTab = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) };
         RadioButton? hoverTarget = null;
         foreach (var t in AllPageTabs)
         {

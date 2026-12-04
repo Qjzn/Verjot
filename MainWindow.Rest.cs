@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -30,7 +30,7 @@ public partial class MainWindow
 
     /// <summary>Something the pill must show right now: unread notices, a meeting, a live activity.</summary>
     private bool PillBusy =>
-        _unread > 0 || _meeting.IsRecording || _meeting.Current == MeetingRecorder.Stage.Saving || _liveIds.Count > 0;
+        _meeting.IsRecording || _meeting.Current == MeetingRecorder.Stage.Saving || _liveIds.Count > 0;
 
     /// <summary>
     /// The pill may fold: nobody is using it, and either the quiet seconds are up ("idle") or the chosen

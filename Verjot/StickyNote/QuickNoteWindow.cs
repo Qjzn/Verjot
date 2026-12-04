@@ -223,6 +223,9 @@ internal sealed class QuickNoteTabs : Form {
     string[] files = new string[0];
     string current;
     int hovered = -1;
+    // 悬停展开：悬停的那一行向屏幕外侧长出，把完整文件名铺出来（取代旧的小字提示条）
+    float expand;
+    int expandRow = -1, growTarget, baseWidth, baseLeft;
     float reveal, targetReveal;
     float[] emphasis = new float[1];
     int lastTick;
@@ -249,6 +252,13 @@ internal sealed class QuickNoteTabs : Form {
                 emphasis[i] += (target - emphasis[i]) * amount;
                 if (Math.Abs(target - emphasis[i]) < .01f) emphasis[i] = target; else settled = false;
             }
+            expand += ((expandRow >= 0 ? 1 : 0) - expand) * amount;
+            if (Math.Abs((expandRow >= 0 ? 1 : 0) - expand) < .01f) expand = expandRow >= 0 ? 1 : 0; else settled = false;
+            if (baseWidth > 0 && growTarget > baseWidth) {
+                int want = baseWidth + (int)((growTarget - baseWidth) * expand);
+                if (!OnRight) Left = baseLeft - (want - baseWidth);
+                if (want != Width) Width = want;
+            }
             if (settled) {
                 reveal = targetReveal; animation.Stop(); if (reveal == 0) Hide();
             }
@@ -272,14 +282,31 @@ internal sealed class QuickNoteTabs : Form {
     void Animate() { lastTick = Environment.TickCount; if (!animation.Enabled) animation.Start(); }
     internal void Reveal() { if (targetReveal == 1) return; targetReveal = 1; Animate(); }
     internal void Conceal() { tip.Hide(this); hovered = -1; targetReveal = 0; if (Visible) Animate(); }
-    internal void SuspendForMove() { tip.Hide(this); hovered = -1; targetReveal = reveal = 0; Array.Clear(emphasis, 0, emphasis.Length); animation.Stop(); Hide(); }
+    internal void SuspendForMove() { tip.Hide(this); hovered = -1; expandRow = -1; expand = 0; growTarget = 0; targetReveal = reveal = 0; Array.Clear(emphasis, 0, emphasis.Length); animation.Stop(); Hide(); }
     int Hit(Point point) { int row = point.Y / Row; return (OnRight ? point.X < Width * 4 / 5 : point.X >= Width / 5) && point.X >= 0 && point.X < Width && point.Y >= 0 && row <= files.Length ? row : -1; }
     protected override void OnMouseMove(MouseEventArgs e) {
         base.OnMouseMove(e); int index = Hit(e.Location); if (index == hovered) return;
         tip.Hide(this); hovered = index; Animate();
         if (HoverFile != null) HoverFile(index >= 0 && index < files.Length ? files[index] : null);
-        if (index >= 0 && index < files.Length) ShowFileTip(files[index]);
+        if (index >= 0 && index < files.Length) BeginExpand(index); else EndExpand();
     }
+    void BeginExpand(int index) {
+        try {
+            if (baseWidth <= 0) { baseWidth = Width; baseLeft = Left; }   // 从收拢态起算
+            if (baseWidth <= 0 || index < 0 || index >= files.Length) return;
+            string name = Path.GetFileNameWithoutExtension(files[index]);
+            int textW = TextRenderer.MeasureText(name, Font).Width;
+            int pad = 34 * DeviceDpi / 96;
+            growTarget = Math.Min(baseWidth + 300 * DeviceDpi / 96, baseWidth + textW + pad);
+            var area = Screen.FromControl(this).WorkingArea;
+            if (OnRight) growTarget = Math.Min(growTarget, area.Right - Left - 6);
+            else growTarget = Math.Min(growTarget, Left - area.Left + baseWidth - 6);
+            if (growTarget < baseWidth + 8 * DeviceDpi / 96) growTarget = 0;   // 没地方：维持收拢
+            expandRow = index; Animate();
+        } catch { }
+    }
+    void EndExpand() { expandRow = -1; growTarget = 0; Animate(); }
+
     internal void ShowFileTip(string text) {
         if (hovered < 0 || !Visible) return;
         if (fileTipFont == null || fileTipDpi != DeviceDpi) {
@@ -326,7 +353,7 @@ internal sealed class QuickNoteTabs : Form {
     }
     protected override void OnLocationChanged(EventArgs e) { base.OnLocationChanged(e); tip.Hide(this); }
     protected override void OnMouseLeave(EventArgs e) {
-        base.OnMouseLeave(e); tip.Hide(this); hovered = -1; Animate();
+        base.OnMouseLeave(e); tip.Hide(this); hovered = -1; EndExpand(); Animate();
         if (LeaveRail != null) LeaveRail();
     }
     protected override void OnMouseDown(MouseEventArgs e) {
@@ -344,7 +371,9 @@ internal sealed class QuickNoteTabs : Form {
         for (int i = 0; i <= files.Length; i++) {
             bool selected = i < files.Length && String.Equals(files[i], current, StringComparison.OrdinalIgnoreCase);
             float extra = selected ? 7 : 7 * emphasis[i];
-            int width = (int)((70 + extra) * DeviceDpi / 96f * reveal), height = Row - 7 * DeviceDpi / 96;
+            int width = (int)((70 + extra) * DeviceDpi / 96f * reveal);
+            if (i == expandRow && expand > 0 && growTarget > baseWidth) width += (int)((growTarget - baseWidth) * expand);
+            int height = Row - 7 * DeviceDpi / 96;
             if (width < 8) continue;
             Rectangle r = new Rectangle(Width - width, i * Row + 2, width + 6, height);
             if (OnRight) r.X = -6;
@@ -362,7 +391,10 @@ internal sealed class QuickNoteTabs : Form {
                 int dot = 4 * DeviceDpi / 96; using (var brush = new SolidBrush(Color.FromArgb(36, 59, 83))) e.Graphics.FillEllipse(brush, label.Left, r.Top + (r.Height - dot) / 2, dot, dot);
                 label.X += dot + 4; label.Width -= dot + 4;
             }
-            TextRenderer.DrawText(e.Graphics, i == files.Length ? "更多…" : Path.GetFileNameWithoutExtension(files[i]), Font, label, Color.FromArgb(36, 59, 83), color, TextFormatFlags.EndEllipsis | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+            var flags = i == expandRow && expand > 0.5f
+                ? TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix
+                : TextFormatFlags.EndEllipsis | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+            TextRenderer.DrawText(e.Graphics, i == files.Length ? "更多…" : Path.GetFileNameWithoutExtension(files[i]), Font, label, Color.FromArgb(36, 59, 83), color, flags);
         }
     }
     protected override void Dispose(bool disposing) { if (disposing) { animation.Dispose(); tip.Dispose(); if (fileTipFont != null) fileTipFont.Dispose(); } base.Dispose(disposing); }
