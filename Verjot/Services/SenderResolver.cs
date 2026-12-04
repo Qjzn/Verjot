@@ -107,6 +107,9 @@ internal static class SenderResolver
                     try { if (File.Exists(relative)) s.ExePath = Path.GetFullPath(relative); } catch { /* not a path */ }
                 }
             }
+            if (s.Logo == null && app is { Length: > 2 } label && s.Source is NoticeSource.WeChat or NoticeSource.WeCom or NoticeSource.Other)
+                s.Logo = IconFromStartMenu(label);
+
             if (s.ExePath is { Length: > 0 } path)
             {
                 s.Logo ??= IconOf(path);
@@ -213,6 +216,38 @@ internal static class SenderResolver
             finally { SenderResolverNative.DeleteObject(h); }
         }
         catch { return null; }
+    }
+
+    private static string[]? _startMenuLinks;
+
+    /// <summary>
+    /// Last resort for the icon: find the program's Start-Menu shortcut and ask the shell for ITS icon —
+    /// the shell resolves .lnk targets, so this paints the real app icon even when the exe is unknown.
+    /// </summary>
+    private static ImageSource? IconFromStartMenu(string app)
+    {
+        lock (Gate)
+            if (IconCache.TryGetValue("$lnk:" + app, out var cached)) return cached;
+
+        ImageSource? result = null;
+        try
+        {
+            _startMenuLinks ??= new[] {
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu),
+                Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
+            }.Where(Directory.Exists).SelectMany(d => Directory.EnumerateFiles(d, "*.lnk", SearchOption.AllDirectories)).ToArray();
+
+            string needle = app.ToLowerInvariant();
+            var hit = _startMenuLinks.FirstOrDefault(l =>
+                Path.GetFileNameWithoutExtension(l).ToLowerInvariant().Contains(needle) ||
+                (needle.Contains("weixin") && Path.GetFileName(l).StartsWith("微信", StringComparison.Ordinal)) ||
+                (needle.Contains("wxwork") && Path.GetFileName(l).StartsWith("企业微信", StringComparison.Ordinal)));
+            if (hit != null) result = IconOfShell(hit);
+        }
+        catch (Exception ex) { Log.Write("start menu icon: " + ex.GetType().Name); }
+
+        lock (Gate) IconCache["$lnk:" + app] = result;
+        return result;
     }
 
     private static string? ProductName(string path)

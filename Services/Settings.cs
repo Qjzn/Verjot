@@ -27,7 +27,7 @@ public sealed class CustomTheme
     public string Island { get; set; } = "#000000";
     public string Accent { get; set; } = "#30D158";
     public string Aura { get; set; } = "none";
-    public string Scene { get; set; } = "liquid";
+    public string Scene { get; set; } = "clear";
 }
 
 public sealed class Settings
@@ -52,7 +52,7 @@ public sealed class Settings
     public string IslandColor { get; set; } = "#0B0B14";
     /// <summary>Accent colour of the chosen theme ("" = the default green).</summary>
     public string AccentColor { get; set; } = "#B9A4FF";
-    public string ThemeId { get; set; } = "liquid";
+    public string ThemeId { get; set; } = "clear";
     /// <summary>The animated scene of a season theme: spring, summer, autumn, winter (empty: none).</summary>
     public string Scene { get; set; } = "";
     /// <summary>Your own photo inside the island (a copy is kept in the settings folder).</summary>
@@ -139,13 +139,14 @@ public sealed class Settings
     /// <summary>Where each liked track was playing (a service's name, see MusicSources): a click opens it there.</summary>
     public Dictionary<string, string> LikedFrom { get; set; } = [];
     /// <summary>Light graphics for weak PCs: no frosted glass, glow, colour split or bulge. Null = decide by the hardware.</summary>
-    public bool? LiteGraphics { get; set; }
+    public bool? LiteGraphics { get; set; } = true;
     /// <summary>Tint strength over the frosted glass, 20…100 %.</summary>
     public int GlassTint { get; set; } = 72;
     /// <summary>Liquid glass: from clear (0) to nearly opaque (100). Its own value: GlassTint belongs to the other themes.</summary>
     public int LiquidTint { get; set; } = 35;
     /// <summary>The same for the "Полупрозрачная" and "Матовая" themes.</summary>
-    public int ClearTint { get; set; } = 70;
+    public int ClearTint { get; set; } = 78;
+    public int NoticeToastSeconds { get; set; } = 10;
     public int MatteTint { get; set; } = 50;
     /// <summary>Lower half of the island fades to see-through. Off for Verjot: its pages are lists to read.</summary>
     public bool BottomFade { get; set; } = false;

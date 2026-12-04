@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -149,6 +149,7 @@ public partial class MainWindow
         LiteSwitch.IsChecked = Lite;
         RefreshHotkeyRows();
         NotifySwitch.IsChecked = _settings.MirrorNotifications;
+        NoticeDurationBox.SelectedIndex = _settings.NoticeToastSeconds switch { 5 => 0, 10 => 1, 30 => 2, 60 => 3, 300 => 4, 0 => 5, _ => 1 };
         if (RestBox.ItemsSource == null) BuildRestList();
         RestBox.SelectedItem = RestBox.ItemsSource.Cast<RestOption>().FirstOrDefault(o => o.Code == _settings.RestMode);
         RefreshNotifyHint();
@@ -191,8 +192,9 @@ public partial class MainWindow
                 ShowNewFolderButton = true,
                 SelectedPath = Directory.Exists(current) ? current : VerjotFiles.Root,
             };
-            if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
-            string chosen = dialog.SelectedPath;
+            string? chosen = null;
+            RunWithIslandHidden(() => { if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK) chosen = dialog.SelectedPath; });
+            if (chosen == null) return;
             if (notes) _settings.NotesFolder = chosen; else _settings.MeetingsFolder = chosen;
             _settings.Save();
             NotesStore.Resync();   // the day's file may be somewhere else now
@@ -259,6 +261,14 @@ public partial class MainWindow
         return s.StartsWith('#') ? s : "#" + s;
     }
 
+    /// <summary>The notice toast stays for the chosen time; "始终" keeps it until the user acts.</summary>
+    private void NoticeDuration_Changed(object sender, RoutedEventArgs e)
+    {
+        if (NoticeDurationBox == null || _settings == null) return;   // during InitializeComponent
+        _settings.NoticeToastSeconds = NoticeDurationBox.SelectedIndex switch { 0 => 5, 1 => 10, 2 => 30, 3 => 60, 4 => 300, 5 => 0, _ => 10 };
+        _settings.Save();
+    }
+
     private void Behavior_Click(object sender, RoutedEventArgs e)
     {
         _settings.ExpandOnHover = HoverSwitch.IsChecked == true;
@@ -290,6 +300,7 @@ public partial class MainWindow
             UpdateGlassFill();
         }
         _settings.MirrorNotifications = NotifySwitch.IsChecked == true;
+        _settings.NoticeToastSeconds = NoticeDurationBox.SelectedIndex switch { 0 => 5, 1 => 10, 2 => 30, 3 => 60, 4 => 300, 5 => 0, _ => 10 };
         RefreshNotifyHint();
         _settings.Save();
     }
@@ -340,6 +351,11 @@ public partial class MainWindow
     /// <summary>Settings + notes into one zip the user chooses a place for. The meeting MP3s stay out: a
     /// recording is already a file on disk, and one can outweigh a hundred notes.</summary>
     private void DataBackup_Click(object sender, RoutedEventArgs e)
+    {
+        RunWithIslandHidden(() => DataBackupInner());
+    }
+
+    private void DataBackupInner()
     {
         try
         {

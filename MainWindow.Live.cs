@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
@@ -153,6 +153,13 @@ public partial class MainWindow
         Measure("frost", CaptureFrost);   // the glass's grab loop picks up whatever changed (hidden, light graphics, a setting)
         _slowCount++;
         UiStep("slow tick");
+        // 看门狗：让位结束后点击穿透偶尔残留 → 设置按钮点不动、悬停不展开。每 250ms 兜底清一次
+        if (!_yieldOn) ClickThrough(false);
+        // 悬停展开兜底：鼠标已在岛上但 MouseEnter 丢失（穿透、静息返回、别的窗口盖过）时，把延时器拉起来
+        if (_mode == Mode.Compact && !_resting && !_fullscreenHidden && !_hidden
+            && _settings.ExpandOnHover && !_expandDelay.IsEnabled && !Typing
+            && CursorOnIsland())
+            _expandDelay.Start();
         // the Downloads folder can sit on a sleeping or network drive: never wait for it on the UI thread
         if (!_downloadsBusy)
         {

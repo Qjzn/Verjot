@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using DynamicIsland.Services;
 
@@ -16,6 +16,7 @@ public partial class MainWindow
 {
     private const int WS_EX_TRANSPARENT = 0x20;
     private readonly CursorYield _yield = new();
+    private bool _yieldOn;
     private readonly Stopwatch _yieldClock = Stopwatch.StartNew();
     private bool _fullscreenFront;
     private bool? _testWindowUnder;   // tests: pretend another program's window is (or isn't) under the island
@@ -65,6 +66,7 @@ public partial class MainWindow
 
     private void StartYield()
     {
+        _yieldOn = true;
         _expandDelay.Stop();
         Release();
         Unsquish(0);
@@ -74,6 +76,7 @@ public partial class MainWindow
 
     private void StopYield(bool reopen)
     {
+        _yieldOn = false;
         ClickThrough(false);
         if (!_fullscreenHidden) Fade(Root, 1, 180, 0);
         // the cursor rests on it: carry on as if it had just come over it (it may open on hover)

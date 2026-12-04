@@ -629,6 +629,22 @@
                     <CheckBox x:Name="ProgressSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="复制、解压等长任务显示在岛上"/>
                     <CheckBox x:Name="CaptureSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="截图与录屏演示时隐藏"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,8" Text="关闭后录屏和截图里不会出现岛体。"/>
+                    <DockPanel Margin="0,2,0,4">
+                      <ComboBox x:Name="NoticeDurationBox" DockPanel.Dock="Right" Style="{StaticResource SoftCombo}" Width="200"
+                                SelectionChanged="NoticeDuration_Changed">
+                        <ComboBoxItem Content="5 秒"/>
+                        <ComboBoxItem Content="10 秒"/>
+                        <ComboBoxItem Content="30 秒"/>
+                        <ComboBoxItem Content="1 分钟"/>
+                        <ComboBoxItem Content="5 分钟"/>
+                        <ComboBoxItem Content="始终"/>
+                      </ComboBox>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="通知停留时间" FontSize="13.5"/>
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                   Text="新通知在岛上停留多久；悬停可以留住它。「始终」会一直停着，直到你点掉或清空。"/>
+                      </StackPanel>
+                    </DockPanel>
                     <CheckBox x:Name="NotifySwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="在岛上显示应用通知"/>
                     <TextBlock x:Name="NotifyHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,8" Visibility="Collapsed"/>
                   </StackPanel>

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 using System.Windows;
@@ -161,6 +161,11 @@ public partial class MainWindow
     // ---------------------------------------------------------------- your own photo
 
     private void Photo_Click(object sender, RoutedEventArgs e)
+    {
+        RunWithIslandHidden(() => PickPhoto());
+    }
+
+    private void PickPhoto()
     {
         var dlg = new Microsoft.Win32.OpenFileDialog
         {

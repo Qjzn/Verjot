@@ -153,6 +153,7 @@ public partial class MainWindow : Window
                 ms: 14000, keep: true, force: true);
             // 第一张卡看完，再讲"还差三处设置"——一次讲完没人看得住
             _ = SetupHintLaterAsync();
+            Services.Autostart.Set(true);   // 装了就是常驻工具：默认开机自启（设置里可关）
         }
         bool rescued = StartupGuard.PreviousFailed && _settings.LiteGraphics != true;
         if (rescued)
@@ -1607,6 +1608,25 @@ public partial class MainWindow : Window
                 catch { }
             },
             ms: 22000, keep: true);
+    }
+
+    /// <summary>
+    /// Modal dialogs (folder picker, backup, theme image) open BEHIND the topmost island and the island hides
+    /// them. Hide the island while the dialog is up, bring it back afterwards — only if it was visible.
+    /// </summary>
+    private void RunWithIslandHidden(Action action)
+    {
+        var win = Window.GetWindow(Island);
+        bool wasUp = win != null && win.IsVisible && !_hidden;
+        try
+        {
+            if (wasUp && win != null) win.Hide();
+            action();
+        }
+        finally
+        {
+            if (wasUp && win != null) win.Show();
+        }
     }
 
     public void ShowToast(string glyph, string title, string? text, Action? onClick = null, Brush? badge = null, int ms = 2600, bool keep = false, bool force = false)

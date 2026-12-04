@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -276,9 +276,9 @@ public sealed class NoticeList : StackPanel
         Grid.SetColumn(titleBlock, 1);
         Grid.SetColumn(right, 2);
 
-        var body = new TextBlock { Text = n.HasBody ? n.Body : "", FontSize = 12.5, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxHeight = 57, Margin = new Thickness(0, 3, 0, 0) };
+        var body = new TextBlock { Text = n.HasBody ? n.Body : V.T("没有通知内容，点击前往查看", "No text yet — click to open the app"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxHeight = 57, Margin = new Thickness(0, 3, 0, 0) };
         body.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
-        body.Visibility = n.HasBody && n.Body.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        body.Visibility = (n.HasBody && n.Body.Length > 0) || !n.HasBody ? Visibility.Visible : Visibility.Collapsed;
         var tip = n.HasBody && n.Body.Length > 0 && n.Body != n.Title ? n.Body : null;   // the full text, when there is one
         if (tip is { Length: > 240 }) tip = tip[..240] + "…";
         body.ToolTip = tip;

@@ -267,14 +267,17 @@ public partial class MainWindow
         string glyph = n.Sender.Logo == null ? Views.NoticeList.GlyphOf(source) : "";
         Brush badge = n.Sender.Logo is { } logo ? new ImageBrush(logo) { Stretch = Stretch.UniformToFill } : Tint(source);
         string title, text;
-        if (!n.HasBody) { title = V.T("有新消息", "New message"); text = n.Repeat > 1 ? "×" + n.Repeat : ""; }
+        if (!n.HasBody) { title = V.T("有新消息", "New message"); text = (n.Repeat > 1 ? "×" + n.Repeat + " · " : "") + V.T("点击前往查看", "click to open the app"); }
         else if (n.Title.Length == 0 || Same(n.Title, n.Sender.Name)) { title = n.Sender.Name; text = n.Body; }
         else { title = n.Title; text = n.Body; }
 
         _alertShownAt = DateTime.Now;
-        int ms = 300000;   // five minutes: the notice stays until the user acts on it (hovering holds it open)
+        // 设置里的停留时长：5/10/30/60/300 秒；0 = 始终（keep，直到用户处理）
+        int seconds = Math.Clamp(_settings.NoticeToastSeconds, 0, 300);
+        bool hold = seconds == 0;
+        int ms = hold ? 300000 : seconds * 1000;
         // a click on the preview does what a click on the card does: the program comes up and the notice leaves
-        ShowToast(glyph, title, text.Length == 0 ? null : text, () => { BringUp(n); _alerts.Remove(n); }, badge, ms: ms, keep: false);
+        ShowToast(glyph, title, text.Length == 0 ? null : text, () => { BringUp(n); _alerts.Remove(n); }, badge, ms: ms, keep: hold);
         _toastNotice = n;
 
         // who sent it (the tag says which kind, when the name alone doesn't)
