@@ -8,7 +8,7 @@
 ; hooks and autostart, and offers to delete settings, notes and chat logins.
 
 #ifndef AppVer
-  #define AppVer "1.0.2"
+  #define AppVer "1.0.3"
 #endif
 
 [Setup]
@@ -77,7 +77,7 @@ zh.Extras=附加选项：
 
 [Tasks]
 Name: "autostart"; Description: "{cm:AutoStart}"; GroupDescription: "{cm:Extras}"
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:Extras}"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:Extras}"
 
 [Files]
 Source: "..\publish\Verjot\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

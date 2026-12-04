@@ -154,6 +154,7 @@ public partial class MainWindow : Window
             // 第一张卡看完，再讲"还差三处设置"——一次讲完没人看得住
             _ = SetupHintLaterAsync();
             Services.Autostart.Set(true);   // 装了就是常驻工具：默认开机自启（设置里可关）
+            Services.Shortcuts.Create();    // 便携版没有任何人替它建快捷方式：开始菜单 + 桌面
         }
         bool rescued = StartupGuard.PreviousFailed && _settings.LiteGraphics != true;
         if (rescued)
