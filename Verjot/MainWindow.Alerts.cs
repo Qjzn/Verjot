@@ -23,6 +23,7 @@ public partial class MainWindow
     private NoticeSource? _alertFilter;
     private bool _alertsBusy;
     private long _alertIds;
+    private (string? Process, string? ExePath, DateTime At)? _broughtUp;
     private readonly Dictionary<string, DateTime> _blinkAt = [];
 
     // the notice the toast is showing right now, and the window that has been in front since when
@@ -238,8 +239,16 @@ public partial class MainWindow
         if (pid == 0) return;
         string? process = null;
         try { using var p = Process.GetProcessById((int)pid); process = p.ProcessName; } catch { /* gone already */ }
+        string? exe = Native.ProcessPath(pid);
 
-        var hit = _alerts.RemoveFromProgram(process, Native.ProcessPath(pid));
+        // the island itself opened this program a moment ago: the user is reading the ONE notice they
+        // clicked, not the whole pile. A 6-second grace keeps the rest; if the window stays in front
+        // after that, they really are reading in the app, and the rest may go.
+        if (_broughtUp is { } up && DateTime.Now - up.At < TimeSpan.FromSeconds(6)
+            && (up.Process != null && up.Process == process || up.ExePath != null && up.ExePath == exe))
+            return;
+
+        var hit = _alerts.RemoveFromProgram(process, exe);
         if (hit.Count == 0) return;
         // the toast was saying one of them: it has been read in the program itself
         if (_mode == Mode.Toast && _toastNotice is { } shown && hit.Contains(shown))
@@ -325,7 +334,8 @@ public partial class MainWindow
     /// </summary>
     private void BringUp(Notice n)
     {
-        _alerts.MarkSenderRead(n.Sender);
+        _alerts.MarkRead(n);          // 只读这一条：整摞清掉不是用户要的
+        _broughtUp = (n.Sender.Process, n.Sender.ExePath, DateTime.Now);
         string? how = null;
         try
         {
