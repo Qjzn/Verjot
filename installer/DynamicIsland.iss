@@ -8,7 +8,7 @@
 ; hooks and autostart, and offers to delete settings, notes and chat logins.
 
 #ifndef AppVer
-  #define AppVer "1.0.4"
+  #define AppVer "2.0.0"
 #endif
 
 [Setup]
