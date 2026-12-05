@@ -14,9 +14,11 @@ import { VideoTest } from "./VideoTest";
 import { TourFilm, TOUR_TOTAL } from "./TourFilm";
 import { Fix1 } from "./Fix1";
 import { Desktop1 } from "./Desktop1";
+import { Verjot20, TOTAL_20 } from "./Verjot20";
 
 export const RemotionRoot: React.FC = () => (
   <>
+    <Composition id="Verjot20" component={Verjot20} durationInFrames={TOTAL_20} fps={30} width={1920} height={1080} />
     <Composition id="Promo" component={Promo} durationInFrames={900} fps={30} width={1920} height={1080} />
     <Composition id="StyleA" component={StyleProbe} durationInFrames={60} fps={30} width={1920} height={1080} defaultProps={{ variant: "a" }} />
     <Composition id="StyleB" component={StyleProbe} durationInFrames={60} fps={30} width={1920} height={1080} defaultProps={{ variant: "b" }} />
