@@ -178,9 +178,17 @@ public partial class MainWindow
     private void RenderAlerts()
     {
         var items = _alerts.Items.Where(MatchesFilter).ToList();
-        NotifyCount.Text = V.T($"未读 {_alerts.Unread} · 共 {_alerts.Items.Count} 条", $"{_alerts.Unread} unread · {_alerts.Items.Count} total");
+        NotifyList.Show(items);          // 这一行曾在加计数时被我误删：页上有计数、列表却是空的
+        int unreadShown = items.Count(n => !n.Read);
+        // 计数只说"这一页上有什么"：筛选器开着时，全库数会把空列表说成"有 N 条"
+        NotifyCount.Text = _alertFilter == null
+            ? V.T($"未读 {unreadShown} · 共 {items.Count} 条", $"{unreadShown} unread · {items.Count} total")
+            : V.T($"未读 {unreadShown} · 共 {items.Count} 条（筛选中，全库 {_alerts.Items.Count} 条）",
+                  $"{unreadShown} unread · {items.Count} shown ({_alerts.Items.Count} in all)");
         NotifyEmpty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        NotifyEmpty.Text = _toasts.Available ? V.T("还没有通知", "No notifications yet")
+        NotifyEmpty.Text = items.Count == 0 && _alerts.Items.Count > 0
+            ? V.T($"这个筛选下没有通知（全库共 {_alerts.Items.Count} 条）", $"Nothing under this filter ({_alerts.Items.Count} in all)")
+            : _toasts.Available ? V.T("还没有通知", "No notifications yet")
             : V.T("还没有通知 — 通知读取没有开启，见上面的提示", "No notifications yet — reading is off, see above");
     }
 
