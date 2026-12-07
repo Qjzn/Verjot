@@ -45,6 +45,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly DispatcherTimer _gaze = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private readonly DispatcherTimer _blink = new();
+    private DateTime _tabHoverMovedAt = DateTime.MinValue;
     private readonly DispatcherTimer _expandDelay = new() { Interval = TimeSpan.FromMilliseconds(100) };
     private readonly DispatcherTimer _collapseDelay = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private readonly DispatcherTimer _toastTimer = new();
@@ -172,10 +173,14 @@ public partial class MainWindow : Window
         {
             t.MouseEnter += (_, _) => { hoverTarget = t; hoverTab.Stop(); hoverTab.Start(); };
             t.MouseLeave += (_, _) => { if (hoverTarget == t) { hoverTarget = null; hoverTab.Stop(); } };
+            // WPF raises MouseEnter for a tab that merely appears under a resting cursor (a theme switch, the
+            // island opening under it). Only a cursor that really moved may change the page.
+            t.PreviewMouseMove += (_, _) => _tabHoverMovedAt = DateTime.Now;
         }
         hoverTab.Tick += (_, _) =>
         {
             hoverTab.Stop();
+            if (DateTime.Now - _tabHoverMovedAt > TimeSpan.FromMilliseconds(700)) return;   // the cursor did not move: not a hover
             if (hoverTarget is { } t && _mode == Mode.Expanded && t.IsChecked != true) t.IsChecked = true;
         };
         Safely("theme", ApplyThemeLocal);

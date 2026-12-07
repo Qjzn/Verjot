@@ -707,7 +707,7 @@ public partial class MainWindow
                 dc.DrawText(name, new Point((FilmW - name.Width) / 2, 372));
                 var sub = Ft("轻量 · 高效 · 顺滑", 42, accent, Light);
                 dc.DrawText(sub, new Point((FilmW - sub.Width) / 2, 574));
-                var foot = Ft("v" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) + "   ·   轻量高效 · 所有数据只在本机", 26,
+                var foot = Ft("v" + Services.AppInfo.Version + "   ·   轻量高效 · 所有数据只在本机", 26,
                     new SolidColorBrush(Color.FromArgb((byte)(180 * titleAlpha), 0xCB, 0xD5, 0xE2)), Light);
                 dc.DrawText(foot, new Point((FilmW - foot.Width) / 2, 652));
             }

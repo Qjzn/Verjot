@@ -396,7 +396,7 @@ public sealed class Settings
         Font = "";
         GeminiVoiceApiKey = "";
         Onboarded = true;
-        SeenVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.0";
+        SeenVersion = AppInfo.Version;
         var safe = JsonSerializer.SerializeToNode(this) as JsonObject;
         _safeSwaps = [];
         if (own == null || safe == null) return;

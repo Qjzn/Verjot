@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
@@ -234,7 +234,7 @@ public partial class MainWindow
     private string PerfReport()
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"{V.T("岛记", "Verjot")} {System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)} · Windows {Environment.OSVersion.Version}");
+        sb.AppendLine($"{V.T("岛记", "Verjot")} {Services.AppInfo.Version} · Windows {Environment.OSVersion.Version}");
         sb.AppendLine("Smoothness: " + PerfSummary());
         sb.AppendLine($"Graphics: {string.Join(" + ", Native.GraphicsCards())} · WPF tier {RenderCapability.Tier >> 16}");
         sb.AppendLine($"CPU threads: {Environment.ProcessorCount}");

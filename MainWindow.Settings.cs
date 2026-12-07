@@ -129,7 +129,7 @@ public partial class MainWindow
         LockSwitch.IsChecked = _settings.LockPosition;
         SmartSwitch.IsChecked = _settings.SmartIsland;
         ClipHistorySwitch.IsChecked = _settings.ClipHistory;
-        VersionLine.Text = "岛记 v" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
+        VersionLine.Text = Services.AppInfo.Label;
         DataPathsLine.Text = $"速记 {VerjotFiles.NotesFolder}\n会议 {VerjotFiles.MeetingsFolder}\n设置 {Settings.FilePath}";
         DataOpenBtn.Content = V.T("打开数据文件夹", "Open data folder");
         DataBackupBtn.Content = V.T("备份数据", "Back up data");
@@ -330,7 +330,7 @@ public partial class MainWindow
         try
         {
             var os = System.Runtime.InteropServices.RuntimeInformation.OSDescription;
-            string text = $"岛记 v{System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)}\n" +
+            string text = $"{Services.AppInfo.Label}\n" +
                 $"{os}\n" +
                 $"模式={_mode} 声音镜像={_settings.MirrorNotifications} 剪贴板历史={_settings.ClipHistory}\n" +
                 $"设置={Settings.FilePath}\n日志={Log.FilePath}";
