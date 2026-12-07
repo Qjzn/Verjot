@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -31,7 +31,7 @@ public partial class MainWindow
             conv.CopyPixels(pixels, stride, 0);
             var norm = System.Windows.Media.Imaging.BitmapSource.Create(w, h, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, pixels, stride);
             norm.Freeze();
-            return norm;
+            return ClipboardStore.EnsureVisible(norm);   // alpha 全 0 的剪贴板位图会存成全透明 PNG
         }
         catch (Exception ex) { Log.Write("clips: normalize: " + ex.GetType().Name + ": " + ex.Message); return src; }
     }

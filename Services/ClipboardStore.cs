@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -77,6 +77,30 @@ public static class ClipboardStore
         }
     }
 
+    /// <summary>
+    /// Clipboard bitmaps (screenshots, WeChat pictures) often carry alpha = 0 in every pixel. Saved as PNG that
+    /// is a fully transparent image — it has the right size and nothing on screen. A picture whose alpha is 0
+    /// everywhere is treated as broken and made opaque; a picture with real transparency is left alone.
+    /// </summary>
+    public static BitmapSource EnsureVisible(BitmapSource src)
+    {
+        try
+        {
+            var conv = new System.Windows.Media.Imaging.FormatConvertedBitmap(src, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+            int w = conv.PixelWidth, h = conv.PixelHeight, stride = w * 4;
+            var px = new byte[stride * h];
+            conv.CopyPixels(px, stride, 0);
+            bool anyAlpha = false;
+            for (int i = 3; i < px.Length; i += 4) if (px[i] != 0) { anyAlpha = true; break; }
+            if (anyAlpha) return src;
+            for (int i = 3; i < px.Length; i += 4) px[i] = 255;
+            var fixedBmp = BitmapSource.Create(w, h, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, px, stride);
+            fixedBmp.Freeze();
+            return fixedBmp;
+        }
+        catch (Exception ex) { Log.Write("clips: alpha: " + ex.GetType().Name); return src; }
+    }
+
     public static BitmapSource? LoadImage(string name)
     {
         try
@@ -92,7 +116,7 @@ public static class ClipboardStore
                 image.EndInit();
             }
             image.Freeze();
-            return image;
+            return EnsureVisible(image);
         }
         catch (Exception ex)
         {
