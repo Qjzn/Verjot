@@ -66,7 +66,9 @@ public partial class MainWindow
         NotifyFilterOther.Content = V.T("其他", "Other");
         NotifyClear.Content = V.T("一键已读清除", "Read & clear");
         NotifyFootnote.Text = V.T("微信和企业微信不弹系统通知，岛体只提示有新消息。", "WeChat and WeCom blink instead: the island says so.");
-        NotifyList.Open += BringUp;
+        // 点一条：打开它，并且把它从记录里拿掉——卡片本来就飞走了，记录再留着，切页签时它又会回来，
+        // "共 N 条"也和页上看到的行数对不上。Toast 那边一直是这么做的。
+        NotifyList.Open += n => { BringUp(n); _alerts.Remove(n); };
         // 鼠标在通知列表里活动时，标签栏的悬停不许换页：点完一条、卡片飞走，光标正好落在标签栏上，
         // 之前会把页面切到剪贴板，目标通知随之消失
         NotifyList.PreviewMouseMove += (_, _) => _tabHoverBlockUntil = DateTime.Now.AddMilliseconds(800);
@@ -182,6 +184,17 @@ public partial class MainWindow
     {
         var items = _alerts.Items.Where(MatchesFilter).ToList();
         NotifyList.Show(items);          // 这一行曾在加计数时被我误删：页上有计数、列表却是空的
+        UpdateNotifyCount(items);
+    }
+
+    /// <summary>
+    /// The count line and the empty-state text. Called on every change — clicking a notice marks it read and
+    /// the card leaves the list, and the numbers must follow at once, not when the tab is switched.
+    /// </summary>
+    private void UpdateNotifyCount(List<Notice>? shown = null)
+    {
+        if (NotifyCount == null) return;
+        var items = shown ?? _alerts.Items.Where(MatchesFilter).ToList();
         int unreadShown = items.Count(n => !n.Read);
         // 计数只说"这一页上有什么"：筛选器开着时，全库数会把空列表说成"有 N 条"
         NotifyCount.Text = _alertFilter == null
@@ -199,6 +212,7 @@ public partial class MainWindow
     {
         NotifyList.Refresh();
         _unread = _alerts.Unread;
+        UpdateNotifyCount();   // 实时：点掉一条、划走一条，数字立刻跟着变
     }
 
     private void OnAlertAdded(Notice n)
