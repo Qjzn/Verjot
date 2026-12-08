@@ -281,7 +281,16 @@ public sealed class NoticeList : StackPanel
         body.Visibility = (n.HasBody && n.Body.Length > 0) || !n.HasBody ? Visibility.Visible : Visibility.Collapsed;
         var tip = n.HasBody && n.Body.Length > 0 && n.Body != n.Title ? n.Body : null;   // the full text, when there is one
         if (tip is { Length: > 240 }) tip = tip[..240] + "…";
-        body.ToolTip = tip;
+        // a plain string tooltip is one very long line; wrap it in a column the eye can read
+        if (tip != null)
+            body.ToolTip = new ToolTip
+            {
+                MaxWidth = 380,
+                Content = new TextBlock
+                {
+                    Text = tip, TextWrapping = TextWrapping.Wrap, MaxWidth = 360, FontSize = 12.5,
+                },
+            };
         var words = new StackPanel { Margin = new Thickness(12, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Children = { head, body } };
 
         var dot = new Border { Width = 3, Height = 18, CornerRadius = new CornerRadius(1.5), Margin = new Thickness(0, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
