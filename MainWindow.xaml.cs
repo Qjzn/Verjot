@@ -46,6 +46,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _gaze = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private readonly DispatcherTimer _blink = new();
     private DateTime _tabHoverMovedAt = DateTime.MinValue;
+    private DateTime _tabHoverBlockUntil = DateTime.MinValue;   // 正在操作页面内容时，标签栏的悬停不许换页
     private readonly DispatcherTimer _expandDelay = new() { Interval = TimeSpan.FromMilliseconds(100) };
     private readonly DispatcherTimer _collapseDelay = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private readonly DispatcherTimer _toastTimer = new();
@@ -181,6 +182,7 @@ public partial class MainWindow : Window
         {
             hoverTab.Stop();
             if (DateTime.Now - _tabHoverMovedAt > TimeSpan.FromMilliseconds(700)) return;   // the cursor did not move: not a hover
+            if (DateTime.Now < _tabHoverBlockUntil) return;   // the user is working in the page: a stray hover must not switch it
             if (hoverTarget is { } t && _mode == Mode.Expanded && t.IsChecked != true) t.IsChecked = true;
         };
         Safely("theme", ApplyThemeLocal);

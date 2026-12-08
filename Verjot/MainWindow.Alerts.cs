@@ -67,6 +67,9 @@ public partial class MainWindow
         NotifyClear.Content = V.T("一键已读清除", "Read & clear");
         NotifyFootnote.Text = V.T("微信和企业微信不弹系统通知，岛体只提示有新消息。", "WeChat and WeCom blink instead: the island says so.");
         NotifyList.Open += BringUp;
+        // 鼠标在通知列表里活动时，标签栏的悬停不许换页：点完一条、卡片飞走，光标正好落在标签栏上，
+        // 之前会把页面切到剪贴板，目标通知随之消失
+        NotifyList.PreviewMouseMove += (_, _) => _tabHoverBlockUntil = DateTime.Now.AddMilliseconds(800);
         NotifyList.Dismissed += n => _alerts.Remove(n);
         NotifyList.Resized += () => Remeasure();   // the cards unfold: the island grows with them
         _alerts.Added += n => Dispatcher.BeginInvoke(() => OnAlertAdded(n));
@@ -343,6 +346,7 @@ public partial class MainWindow
     private void BringUp(Notice n)
     {
         _alerts.MarkRead(n);          // 只读这一条：整摞清掉不是用户要的
+        _tabHoverBlockUntil = DateTime.Now.AddSeconds(1.5);
         _broughtUp = (n.Sender.Process, n.Sender.ExePath, DateTime.Now);
         string? how = null;
         try
