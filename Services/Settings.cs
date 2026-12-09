@@ -147,6 +147,10 @@ public sealed class Settings
     /// <summary>The same for the "Полупрозрачная" and "Матовая" themes.</summary>
     public int ClearTint { get; set; } = 78;
     public int NoticeToastSeconds { get; set; } = 10;
+    /// <summary>Look for a newer release now and then and say so. It never installs anything by itself.</summary>
+    public bool AutoUpdateCheck { get; set; } = true;
+    /// <summary>When the last check finished (DateTime ticks; 0 = never), so it runs at most once a day.</summary>
+    public long LastUpdateCheck { get; set; }
     public int MatteTint { get; set; } = 50;
     /// <summary>Lower half of the island fades to see-through. Off for Verjot: its pages are lists to read.</summary>
     public bool BottomFade { get; set; } = false;

@@ -112,6 +112,7 @@ public partial class MainWindow
         ApplyTabLayout();
         BuildAuraChips();
         RefreshSettingsPage();
+        InitUpdateCard();   // 版本更新卡片：显示正在跑的版本，检查/安装都在这一格里
     }
 
 

@@ -73,13 +73,24 @@
 
 | 方式 | 文件 | 适合 |
 |---|---|---|
-| **安装包**（推荐） | [`Daoji-2.0.0-setup.exe`](https://github.com/Qjzn/Verjot/releases/latest) | 装进「设置 → 应用」，可卸载；开机自启与桌面图标默认勾选 |
-| **便携版** | [`Verjot-2.0.0-portable.zip`](https://github.com/Qjzn/Verjot/releases/latest) | 解压双击 `Verjot.exe`；首启自动创建开始菜单与桌面快捷方式 |
+| **安装包**（推荐） | [`Daoji-2.0.6-setup.exe`](https://github.com/Qjzn/dynamic-island-windows/releases/latest) | 装进「设置 → 应用」，可卸载；开机自启与桌面图标默认勾选 |
+| **便携版** | [`Verjot-2.0.6-portable.zip`](https://github.com/Qjzn/dynamic-island-windows/releases/latest) | 解压双击 `Verjot.exe`；首启自动创建开始菜单与桌面快捷方式 |
 
 两者都**自带 .NET 运行时**，不需要另装任何东西；每用户安装，**不需要管理员权限**。
 系统要求：Windows 10 1809+ / Windows 11（x64）。
 
 > 未做代码签名：首次运行出现蓝色"已保护你的电脑"时，点「更多信息 → 仍要运行」。
+
+## 更新
+
+**不用先卸载。** 新版安装包直接盖着装上去就是升级：原地替换程序文件，装完就是新版本，目录照旧。
+
+- **在岛里更新（推荐）**：设置 → 行为 → **版本更新**，或点右上角的版本号 → 「检查更新」。发现新版时按钮变成「更新到 v2.0.6」，点一下自动下载、静默安装、用新版本重启，中间不用管。
+- **提醒但不打扰**：每天最多自动查一次，发现新版只在岛上提示一句；**装不装由你点**，不会自己装（设置里可关）。
+- **手动更新**：下载新的 `setup.exe` 双击运行，同样覆盖升级，不需要先卸载。
+
+设置、速记、会议录音、剪贴板历史都在 `%APPDATA%\Verjot` 与 `文档\Verjot` 里，升级不会碰它们。
+便携版不一样：下新压缩包解压覆盖原文件夹即可（换掉的是程序，不是数据）。
 
 ## 装完三件事
 
@@ -109,6 +120,7 @@
 
 | 版本 | 内容 |
 |---|---|
+| **[2.0.6](https://github.com/Qjzn/dynamic-island-windows/releases/latest)** | **这一版起可以在岛里更新**：设置 → 行为 → 版本更新，一键下载静默升级，不用再卸载重装；通知计数实时跟着点击变化；通知回显不再挤成一行 |
 | **[2.0.0](https://github.com/Qjzn/Verjot/releases/tag/daoji-v2.0.0)** | 灵动岛：通知中心、剪贴板、下载进度、19 套主题与 38 个角色、快捷键录制器、中文安装向导与便携版 |
 | **[1.0](https://github.com/Qjzn/Verjot/releases)** | 速记 + 会议录制 |
 

@@ -196,6 +196,7 @@ public partial class MainWindow : Window
         Safely("extras", InitExtras);
         Safely("meeting", InitMeeting);
         Safely("chat", InitHermes);
+        Safely("update", StartUpdateWatch);   // 冷启动不抢带宽：20 秒后才问一句有没有新版
 
         OnTick();
         _tick.Start();
@@ -403,6 +404,12 @@ public partial class MainWindow : Window
                 if (action == "shoot")
                 {
                     await ShootRunAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
+                    Application.Current.Shutdown();
+                    return;
+                }
+                if (action == "updatecheck")
+                {
+                    await UpdateCheckAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath());
                     Application.Current.Shutdown();
                     return;
                 }
@@ -1766,6 +1773,11 @@ public partial class MainWindow : Window
         _trayTheme = Mi(L.T("Сменить тему"), Hotkeys.Text(_settings, HotkeyAction.Theme), (_, _) => ToggleTheme());
         strip.Items.Add(_trayTheme);
         strip.Items.Add(Mi(L.T("Настройки"), "", (_, _) => OpenTab(TabSettings)));
+        strip.Items.Add(Mi(V.T("检查更新", "Check for updates"), "", (_, _) =>
+        {
+            OpenTab(TabSettings);
+            _ = CheckForUpdatesAsync(manual: true);
+        }));
         strip.Items.Add(new Forms.ToolStripSeparator());
         strip.Items.Add(Mi(L.T("Выход"), "", (_, _) => Close()));
         _tray.MouseClick += (_, a) => { if (a.Button == Forms.MouseButtons.Left) ToggleHidden(); };
