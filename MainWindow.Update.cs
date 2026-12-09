@@ -33,7 +33,52 @@ public partial class MainWindow
         UpdateLine.Text = V.T($"当前版本 v{AppInfo.Version}。新版直接覆盖安装，设置和笔记都会保留。",
                               $"You are on v{AppInfo.Version}. A newer installer replaces it in place — settings and notes stay.");
         UpdateBar.Visibility = Visibility.Collapsed;
+        if (UpdateWhen != null) UpdateWhen.Text = LastCheckedText();
         UpdateBtnLabel();
+    }
+
+    /// <summary>"上次检查：今天 13:20" — a check the user cannot see is a check they have to take on faith.</summary>
+    private string LastCheckedText()
+    {
+        long ticks = _settings.LastUpdateCheck;
+        if (ticks <= 0) return V.T("还没检查过", "Not checked yet");
+        DateTime at = new DateTime(ticks);
+        string when;
+        if (at.Date == DateTime.Today) when = V.F("今天 {0:HH:mm}", "today {0:HH:mm}", at);
+        else if (at.Date == DateTime.Today.AddDays(-1)) when = V.F("昨天 {0:HH:mm}", "yesterday {0:HH:mm}", at);
+        else when = at.ToString("MM-dd HH:mm");
+        return V.F("上次检查：{0}", "Last checked: {0}", when);
+    }
+
+    /// <summary>
+    /// The sentence to say on the first start after an update, or null when there is nothing to say: an
+    /// empty stamp (this copy has never been read before), the same version, or a *newer* one than this
+    /// build (a downgrade or a portable copy being swapped back — not worth a word).
+    /// </summary>
+    private static string? VersionChangeGreeting(string seen, string current)
+    {
+        if (string.IsNullOrWhiteSpace(seen) || seen == current) return null;
+        return Updater.IsNewer(current, seen) ? V.F("已更新到 v{0}", "Updated to v{0}", current) : null;
+    }
+
+    /// <summary>
+    /// First start after an update: say so once. Without this the island came back from an upgrade exactly
+    /// as it left, and the only way to know it worked was to go and look at the version number.
+    /// </summary>
+    private void NoteVersionChange()
+    {
+        if (Settings.ReadOnly) return;
+        string seen = _settings.SeenVersion;
+        _settings.SeenVersion = AppInfo.Version;
+        _settings.Save();
+        string? greeting = VersionChangeGreeting(seen, AppInfo.Version);
+        if (greeting == null) return;
+        Log.Write($"start: updated {seen} -> {AppInfo.Version}");
+        ShowToast("\uE896", greeting,
+                  V.F("从 v{0} 上来，设置、速记、会议录音都在原处。新版说了什么：设置 → 版本更新。",
+                      $"from v{0} — settings, notes and meetings all stayed. What changed: Settings → Version.",
+                      seen),
+                  ms: 12000, keep: true);
     }
 
     /// <summary>
@@ -141,9 +186,11 @@ public partial class MainWindow
                 return;
             }
 
-            // a finished check is what the "once a day" clock measures — success or not, it has been asked
+            // a finished check is what the "once a day" clock measures — a check that never reached GitHub
+            // must not silence the next one, so the stamp is only written on a real answer
             _settings.LastUpdateCheck = DateTime.Now.Ticks;
             _settings.Save();
+            if (UpdateWhen != null) UpdateWhen.Text = LastCheckedText();
 
             if (!Updater.IsNewer(release.Version, AppInfo.Version))
             {

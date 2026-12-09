@@ -690,6 +690,7 @@
                       <Button x:Name="UpdateNotesBtn" Style="{StaticResource ToolChip}"
                               Click="UpdateNotes_Click" Content="更新说明" Visibility="Collapsed"/>
                     </WrapPanel>
+                    <TextBlock x:Name="UpdateWhen" Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0"/>
                     <ProgressBar x:Name="UpdateBar" Height="4" Margin="0,8,0,0" Minimum="0" Maximum="1"
                                  Visibility="Collapsed" BorderThickness="0" Background="Transparent"
                                  Foreground="{DynamicResource Accent}"/>

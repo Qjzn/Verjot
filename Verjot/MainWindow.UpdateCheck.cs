@@ -43,6 +43,19 @@ public partial class MainWindow
         foreach (var (a, b, want) in cases)
             log.Add($"compare {a,-14} vs {b,-6} -> {Updater.IsNewer(a, b),-5} want {want}  {(Updater.IsNewer(a, b) == want ? "PASS" : "FAIL")}");
 
+        // 升级后第一句：该说话时说，不该说时闭嘴（同版、空戳、降级都不许出声）
+        (string Seen, string Current, bool Want)[] greetings =
+        [
+            ("2.0.6", "2.0.7", true), ("2.0.7", "2.0.7", false), ("", "2.0.7", false), ("2.0.9", "2.0.7", false),
+        ];
+        foreach (var (seen, current, want) in greetings)
+        {
+            string? line = VersionChangeGreeting(seen, current);
+            bool ok = (line != null) == want;
+            log.Add($"greeting {seen,-6} -> {current,-6} : {(line ?? "null"),-18} {(ok ? "PASS" : "FAIL")}");
+        }
+        log.Add($"last checked text : '{LastCheckedText()}'");
+
         // ---- the card itself
         if (_hidden) ShowIsland();
         SetMode(Mode.Expanded);

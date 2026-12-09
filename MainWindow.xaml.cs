@@ -196,6 +196,7 @@ public partial class MainWindow : Window
         Safely("extras", InitExtras);
         Safely("meeting", InitMeeting);
         Safely("chat", InitHermes);
+        Safely("update", NoteVersionChange);   // 刚升级上来：说一句"已更新到 vX"，别让人去猜
         Safely("update", StartUpdateWatch);   // 冷启动不抢带宽：20 秒后才问一句有没有新版
 
         OnTick();
